@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>FTLC test plan for macOS</title>
+<style>
+  body { margin: 0; background: #0f172a; color: #cbd5e1; font: 16px/1.6 system-ui, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3 { color: #e2e8f0; line-height: 1.25; }
+  h1 { font-size: 2rem; margin: 0 0 8px; }
+  h2 { margin-top: 48px; padding-top: 16px; border-top: 1px solid #334155; }
+  h3 { margin-top: 28px; }
+  a { color: #2dd4bf; }
+  .muted { color: #94a3b8; }
+  .note { background: #1e293b; border-left: 4px solid #fb923c; border-radius: 6px; padding: 12px 16px; margin: 16px 0; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .94rem; }
+  th, td { border: 1px solid #334155; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #1e293b; color: #e2e8f0; }
+  pre { background: #1e293b; border-radius: 6px; padding: 14px 16px; overflow-x: auto; font-size: .87rem; line-height: 1.5; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; color: #e2e8f0; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>FTLC test plan for macOS</h1>
+<p class="muted">Written 30 December 2026 for FTLC 0.5.9 on an Apple silicon Mac with 16 GB of memory or more.</p>
+
+<p><a href="https://github.com/rysana-os/ftlc">FTLC</a> is a new C and C++ compiler. Its site claims much faster builds than GCC, and finished programs that run 1.21 times faster. This plan tests those claims on four large open-source projects. Apple Clang supplies the reference results.</p>
+
+<div class="note"><strong>These steps have not been run on a Mac.</strong> The plan comes from the FTLC documents, the FTLC source, user reports, and the build files of each project. FTLC calls its macOS version "experimental". A build failure is a valid test result: record it.</div>
+
+<h2 id="summary">The four tests</h2>
+<div class="scroll"><table>
+<tr><th>Order</th><th>Project</th><th>Question</th><th>What to expect</th></tr>
+<tr><td>1</td><td><a href="#sqlite">SQLite 3.55.0</a></td><td>Does FTLC build correct C code? Is it faster?</td><td>It should work. A user reports identical output from FTLC and Clang on macOS (<a href="https://github.com/rysana-os/ftlc/issues/229">#229</a>).</td></tr>
+<tr><td>2</td><td><a href="#rocksdb">RocksDB 11.14.0</a></td><td>How large is the build speed gain on a big C++ project?</td><td>Unknown. The FTLC site claims 1.98 s, against 19 min 7 s for GCC on one thread.</td></tr>
+<tr><td>3</td><td><a href="#duckdb">DuckDB 1.5.6</a></td><td>Can FTLC compile difficult C++ templates?</td><td>It can fail. Version 1.2.1 failed on FTLC 0.4.22 (<a href="https://github.com/rysana-os/ftlc/issues/38">#38</a>, <a href="https://github.com/rysana-os/ftlc/issues/43">#43</a>).</td></tr>
+<tr><td>4</td><td><a href="#postgresql">PostgreSQL 18.7</a></td><td>How much of the server compiles?</td><td>The full server cannot build on macOS with FTLC 0.5.9. See the reasons in the test.</td></tr>
+</table></div>
+
+<h2 id="setup">Set up the Mac</h2>
+<p>All of these tools are free.</p>
+<ol>
+<li>Install Apple Clang and the build tools. LLVM is necessary only for its <code>llvm-ar</code> tool in the RocksDB and PostgreSQL tests.
+<pre>xcode-select --install
+brew install hyperfine cmake ninja llvm</pre></li>
+<li>Install FTLC. The script puts it in <code>~/.ftlc/bin</code> and does not use <code>sudo</code>.
+<pre>curl -fsSL https://ftlc.sh | bash
+export PATH="$HOME/.ftlc/bin:$PATH"</pre></li>
+<li>Select version 0.5.9. FTLC had four releases on 30 December 2026 (UTC), so results from different versions are not comparable.
+<pre>ftlc upgrade 0.5.9</pre></li>
+<li>Record the versions and the machine.
+<pre>ftlc --version; clang --version; sw_vers
+sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize</pre></li>
+<li>Make a work folder. Run each test from this folder.
+<pre>mkdir -p ~/ftlc-test &amp;&amp; cd ~/ftlc-test</pre></li>
+</ol>
+
+<h2 id="fair">Measure fairly</h2>
+<p>Correctness tests do not need a quiet Mac. Speed tests do. Use these rules for each speed test.</p>
+<ol>
+<li><strong>Quiet the Mac.</strong> Close large apps, connect power, and turn off Low Power Mode. Start when the second <code>CPU usage</code> line shows at least 90% idle.
+<pre>top -l 2 -n 0 | grep "CPU usage"</pre></li>
+<li><strong>Keep the Mac awake.</strong> Run this command in a second Terminal window during the tests.
+<pre>caffeinate -dims</pre></li>
+<li><strong>Change the order.</strong> Run each comparison two times: first A then B, then B then A. This shows effects from heat and background work.</li>
+<li><strong>Repeat each command.</strong> Use one warm-up run and at least five measured runs. For builds longer than one minute, use three.</li>
+<li><strong>Report the median and the range.</strong> <code>hyperfine</code> writes the median to its JSON file. If the two ranges overlap, do not name a winner.</li>
+<li><strong>Use equal thread counts.</strong> FTLC uses all cores by default, but Clang uses one core for each file. Compare one thread against one thread, and all cores against all cores.</li>
+<li><strong>Use equal options.</strong> Use <code>-O3</code> for both compilers. FTLC uses <code>-O3</code> by default, but Clang does not.</li>
+<li><strong>Time the build up to a finished program.</strong> An FTLC <code>.o</code> file holds source text, so a build that stops at a library does not measure the full work.</li>
+</ol>
+<div class="note">Do not compare program sizes directly. FTLC puts its own C and C++ libraries inside each program. Clang programs use the libraries of macOS.</div>
+
+<h2 id="sqlite">Test 1: SQLite</h2>
+<p>SQLite is available as one C file of about 9 MB. This is the quickest test, and it includes a benchmark that calculates a check value.</p>
+
+<h3>Get the source</h3>
+<pre>curl -fsSLO https://sqlite.org/2026/sqlite-amalgamation-3550000.zip
+unzip sqlite-amalgamation-3550000.zip &amp;&amp; cd sqlite-amalgamation-3550000
+curl -fsSLO https://raw.githubusercontent.com/sqlite/sqlite/version-3.55.0/test/speedtest1.c</pre>
+
+<h3>Check correctness</h3>
+<pre>clang -O3 -I. -o speed-clang speedtest1.c sqlite3.c
+ftlc --cache=off -O3 -I. -o speed-ftlc speedtest1.c sqlite3.c
+clang -O3 -o sqlite-clang shell.c sqlite3.c
+ftlc --cache=off -O3 -o sqlite-ftlc shell.c sqlite3.c
+
+./speed-clang --memdb --size 100 --verify | grep Hash
+./speed-ftlc  --memdb --size 100 --verify | grep Hash
+
+cat &gt; check.sql &lt;&lt;'EOF'
+CREATE TABLE t(a INTEGER, b TEXT);
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i&lt;100000)
+  INSERT INTO t SELECT i, printf('%08d', i*7919 % 100003) FROM n;
+SELECT count(*), min(b), max(b), sum(a) FROM t;
+PRAGMA integrity_check;
+EOF
+./sqlite-clang :memory: &lt; check.sql
+./sqlite-ftlc  :memory: &lt; check.sql</pre>
+<p><strong>Pass:</strong> The two hash lines are identical. Both SQL runs print <code>100000|00000001|00100002|5000050000</code> and <code>ok</code>.</p>
+
+<h3>Measure build speed</h3>
+<pre>C='clang -O3 -I. -o speed-clang speedtest1.c sqlite3.c'
+F1='ftlc --cache=off -j1 -O3 -I. -o speed-ftlc speedtest1.c sqlite3.c'
+F='ftlc --cache=off -O3 -I. -o speed-ftlc speedtest1.c sqlite3.c'
+hyperfine --warmup 1 --runs 5 --export-json sqlite-build-1.json "$C" "$F1" "$F"
+hyperfine --warmup 1 --runs 5 --export-json sqlite-build-2.json "$F" "$F1" "$C"</pre>
+<p>Compare <code>clang</code> with <code>ftlc -j1</code> for the one-thread result.</p>
+
+<h3>Measure the finished program</h3>
+<pre>A='./speed-clang --memdb --size 100'
+B='./speed-ftlc --memdb --size 100'
+hyperfine --warmup 1 --runs 10 --export-json sqlite-run-1.json "$A" "$B"
+hyperfine --warmup 1 --runs 10 --export-json sqlite-run-2.json "$B" "$A"
+/usr/bin/time -l ./speed-clang --memdb --size 100 &gt; /dev/null
+/usr/bin/time -l ./speed-ftlc  --memdb --size 100 &gt; /dev/null</pre>
+<p>The last two commands also print <code>instructions retired</code>. Background apps change this number less than they change the time.</p>
+
+<h2 id="rocksdb">Test 2: RocksDB</h2>
+<p>RocksDB is the C++ storage engine in FTLC's main speed claim. The FTLC page does not give the machine, the RocksDB version or the build options. You can test the claim in general, but you cannot reproduce it exactly.</p>
+<p>The build target is <code>ldb</code>, the RocksDB command-line tool. It uses a large part of the library and needs no external library.</p>
+
+<h3>Configure both builds</h3>
+<p>This step makes two changes for FTLC:</p>
+<ul>
+<li><strong>It uses <code>llvm-ar</code>.</strong> Users report that the macOS <code>ar</code> tool damages FTLC object files, on versions 0.4.26 and 0.4.28 (<a href="https://github.com/rysana-os/ftlc/issues/345">#345</a>).</li>
+<li><strong>It removes <code>-fno-builtin-memcmp</code>.</strong> RocksDB adds this option when CMake identifies the compiler as GCC, and CMake identifies FTLC that way. The option is not in FTLC 0.5.9's list of accepted options. The change does not affect the Clang build.</li>
+</ul>
+<pre>cd ~/ftlc-test
+git clone --depth 1 -b v11.14.0 https://github.com/facebook/rocksdb &amp;&amp; cd rocksdb
+perl -ni -e 'print unless /-fno-builtin-memcmp"\)/' CMakeLists.txt
+LLVM="$(brew --prefix llvm)/bin"
+opts=(-G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS_RELEASE=-O3 -DNDEBUG"
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DROCKSDB_BUILD_SHARED=OFF -DFAIL_ON_WARNINGS=OFF
+  -DWITH_GFLAGS=OFF -DWITH_TESTS=OFF -DWITH_BENCHMARK_TOOLS=OFF
+  -DWITH_TOOLS=OFF -DWITH_TRACE_TOOLS=OFF)
+cmake -S . -B build-clang "${opts[@]}" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+cmake -S . -B build-ftlc "${opts[@]}" -DCMAKE_C_COMPILER=ftlc -DCMAKE_CXX_COMPILER=ftlc \
+  -DCMAKE_AR="$LLVM/llvm-ar" -DCMAKE_RANLIB="$LLVM/llvm-ranlib"</pre>
+
+<h3>Build and check correctness</h3>
+<p>FTLC is designed to compile all files in one command. These steps test that method and the normal CMake method.</p>
+<p>If the FTLC configuration failed, change <code>build-ftlc</code> to <code>build-clang</code> in the Python script. You can then still test the one-command method.</p>
+<pre>python3 - &gt; one-command.sh &lt;&lt;'EOF'
+import json, shlex
+db = json.load(open("build-ftlc/compile_commands.json"))
+args = shlex.split(db[0]["command"])
+flags = args[1:args.index("-o")]
+files = [e["file"] for e in db if not e["file"].endswith("sst_dump.cc")]
+print(shlex.join(["ftlc", "--cache=off", *flags, "-o", "ldb-ftlc", *files]))
+EOF
+
+cmake --build build-clang --target ldb &amp;&amp; cp build-clang/tools/ldb ldb-clang
+cmake --build build-ftlc --target ldb &amp;&amp; cp build-ftlc/tools/ldb ldb-ftlc-cmake
+sh one-command.sh
+
+python3 -c 'for i in range(1000000): print(f"key{i:08d} ==&gt; value{i*7919%1000003}")' &gt; data.txt
+for c in clang ftlc ftlc-cmake; do
+  rm -rf db-$c
+  ./ldb-$c --db=db-$c --create_if_missing load &lt; data.txt
+  ./ldb-$c --db=db-$c compact
+  ./ldb-$c --db=db-$c checkconsistency
+  ./ldb-$c --db=db-$c scan | shasum -a 256
+done
+./ldb-clang --db=db-ftlc scan | shasum -a 256</pre>
+<p><strong>Pass:</strong> All four checksums are identical, and <code>checkconsistency</code> prints <code>OK</code> each time. The last command also shows that the Clang program can read the FTLC program's database.</p>
+
+<h3>Measure build speed</h3>
+<pre>hyperfine --runs 3 --export-json rocksdb-build.json \
+  --prepare 'cmake --build build-clang --target clean' 'cmake --build build-clang --target ldb' \
+  --prepare 'cmake --build build-ftlc --target clean' 'cmake --build build-ftlc --target ldb' \
+  --prepare 'rm -f ldb-ftlc' 'sh one-command.sh'</pre>
+<ul>
+<li>Run the comparison again with the three pairs in the opposite order.</li>
+<li>For a one-thread result, add <code>-- -j1</code> to the Clang build command. In <code>one-command.sh</code>, add <code>-j1</code> after <code>ftlc</code>.</li>
+<li>The FTLC site compares with GCC 16, not Clang. To test GCC also, run <code>brew install gcc</code>. Then configure a third build with <code>gcc-16</code> and <code>g++-16</code>.</li>
+</ul>
+
+<h2 id="duckdb">Test 3: DuckDB</h2>
+<p>This test uses DuckDB 1.5.6 because its release has the full source in one C++ file of about 26 MB. The 2.0.1 source archive contains only header files.</p>
+<p><strong>Warning:</strong> One compiler process reads the full file. Close large apps first, because the build can use many gigabytes of memory.</p>
+<pre>cd ~/ftlc-test &amp;&amp; mkdir -p duckdb &amp;&amp; cd duckdb
+curl -fsSLO https://github.com/duckdb/duckdb/releases/download/v1.5.6/libduckdb-src.zip
+unzip libduckdb-src.zip
+
+cat &gt; test.cpp &lt;&lt;'EOF'
+#include "duckdb.hpp"
+#include &lt;cstdio&gt;
+
+int main() {
+    duckdb::DuckDB db(nullptr);
+    duckdb::Connection con(db);
+    const char* sql[] = {
+        "CREATE TABLE t AS SELECT i AS id, i % 1000 AS grp, (i * 7919) % 100003 AS v FROM range(20000000) r(i)",
+        "SELECT count(*), min(v), max(v), count(DISTINCT grp) FROM t",
+        "SELECT grp, count(*) AS n, max(v) AS m FROM t GROUP BY grp ORDER BY m DESC, grp LIMIT 5",
+        "SELECT count(*) FROM t a JOIN t b ON a.id = b.v WHERE a.grp &lt; 10",
+    };
+    for (const char* q : sql) {
+        auto r = con.Query(q);
+        if (r-&gt;HasError()) { std::fprintf(stderr, "%s\n", r-&gt;GetError().c_str()); return 1; }
+        std::printf("%s\n", r-&gt;ToString().c_str());
+    }
+}
+EOF
+
+time clang++ -std=c++17 -O3 -o duck-clang test.cpp duckdb.cpp
+time ftlc --cache=off -std=c++17 -O3 -o duck-ftlc test.cpp duckdb.cpp 2&gt; ftlc-errors.txt
+grep -c 'error:' ftlc-errors.txt</pre>
+<p><strong>If the build works:</strong> Compare the outputs, then use <code>hyperfine</code> on the two programs as in test 1. The last query must print <code>200595</code>.</p>
+<pre>./duck-clang &gt; clang.txt; ./duck-ftlc &gt; ftlc.txt; diff clang.txt ftlc.txt &amp;&amp; echo PASS</pre>
+<p><strong>If the build fails:</strong> Keep <code>ftlc-errors.txt</code>. Record the number of errors and the first error. Then search the <a href="https://github.com/rysana-os/ftlc/issues">FTLC issues</a> for the first error.</p>
+
+<h2 id="postgresql">Test 4: PostgreSQL</h2>
+<div class="note"><strong>Expect this build to fail.</strong> The test measures how much of a large C server compiles. There are two known obstacles in FTLC 0.5.9:
+<ul>
+<li>PostgreSQL calls <code>shmget</code> for shared memory. In the FTLC source, only the Linux library has this function, not the macOS library.</li>
+<li>FTLC cannot make shared libraries. PostgreSQL needs them for <code>initdb</code> and for its regression tests.</li>
+</ul></div>
+<p>A user reports 221 of 221 core regression tests passed on x86-64 Linux (<a href="https://github.com/rysana-os/ftlc/issues/384">#384</a>). That user had an experimental patch for FTLC 0.4.25, so the result does not apply to the released compiler.</p>
+
+<h3>Make the reference build</h3>
+<pre>cd ~/ftlc-test
+curl -fsSLO https://ftp.postgresql.org/pub/source/v18.7/postgresql-18.7.tar.bz2
+tar xjf postgresql-18.7.tar.bz2
+pgopts=(--without-icu --without-readline --without-zlib)
+mkdir pg-clang pg-ftlc
+(cd pg-clang &amp;&amp; ../postgresql-18.7/configure "${pgopts[@]}" CC=clang CFLAGS=-O3 \
+  &amp;&amp; make -j"$(sysctl -n hw.ncpu)" &amp;&amp; make check)</pre>
+<p>This step shows that the Mac can build PostgreSQL and pass its tests with Clang.</p>
+
+<h3>Try the server with FTLC</h3>
+<pre>LLVM="$(brew --prefix llvm)/bin"
+(cd pg-ftlc &amp;&amp; ../postgresql-18.7/configure "${pgopts[@]}" CC=ftlc CFLAGS=-O3 AR="$LLVM/llvm-ar" \
+  &amp;&amp; make -k -j"$(sysctl -n hw.ncpu)" -C src/backend) &gt; pg-ftlc.log 2&gt;&amp;1
+
+grep 'error:' pg-ftlc.log | sort | uniq -c | sort -rn | head -20
+find pg-clang/src/backend -name '*.o' | wc -l
+find pg-ftlc/src/backend -name '*.o' | wc -l</pre>
+<p><strong>Result to record:</strong> The number of object files from each compiler, and the most frequent errors. If <code>configure</code> stops, record its last message and <code>pg-ftlc/config.log</code>.</p>
+
+<h2 id="record">Record the results</h2>
+<div class="scroll"><table>
+<tr><th>Test</th><th>Builds?</th><th>Output correct?</th><th>Clang build, median (range)</th><th>FTLC build, median (range)</th><th>Program speed, Clang ÷ FTLC</th></tr>
+<tr><td>SQLite, 1 thread</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>SQLite, FTLC on all cores</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>RocksDB, CMake</td><td></td><td></td><td></td><td></td><td>Not measured</td></tr>
+<tr><td>RocksDB, one command</td><td></td><td></td><td></td><td></td><td>Not measured</td></tr>
+<tr><td>DuckDB</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>PostgreSQL, object files</td><td></td><td>Not possible</td><td>Not measured</td><td>Not measured</td><td>Not possible</td></tr>
+</table></div>
+<p>Also record the FTLC version, Clang version, macOS version, Mac model and CPU idle percentage.</p>
+
+<h3>How to read the results</h3>
+<ul>
+<li><strong>Wrong output is the most serious result.</strong> Rebuild with <code>ftlc -O0</code>. If the output becomes correct, the fault is probably in the FTLC optimizer or in undefined behavior in the project.</li>
+<li><strong>A result here can differ from the site's claim.</strong> The site compares with GCC 16. This plan compares with Apple Clang on a different machine.</li>
+<li><strong>Four projects do not prove that the compiler is safe for production.</strong> They show only how it handles these four.</li>
+</ul>
+
+<h2 id="cleanup">Remove the test files</h2>
+<p><strong>Warning:</strong> These commands permanently delete FTLC, its cache and the full test folder. Copy your results first.</p>
+<pre>rm -rf ~/.ftlc ~/.cache/ftlc ~/ftlc-test</pre>
+
+<h2 id="sources">Sources</h2>
+<ul>
+<li>Video: <a href="https://www.youtube.com/watch?v=j_ONdkc7dRM">AI Agents Just Got Faster (New FTLC Compiler Explained)</a>, Igor Kudryk</li>
+<li>Compiler: <a href="https://github.com/rysana-os/ftlc">rysana-os/ftlc</a>, with its <a href="https://github.com/rysana-os/ftlc/blob/master/docs/targets/a64-macos.md">macOS notes</a> and <a href="https://github.com/rysana-os/ftlc/blob/master/docs/differences.md">differences from GCC and Clang</a></li>
+<li>Speed claims: <a href="https://rysana.com/ftlc">rysana.com/ftlc</a></li>
+<li>Projects: <a href="https://github.com/sqlite/sqlite">SQLite</a>, <a href="https://github.com/facebook/rocksdb">RocksDB</a>, <a href="https://github.com/duckdb/duckdb">DuckDB</a>, <a href="https://github.com/postgres/postgres">PostgreSQL</a></li>
+</ul>
+
+</main>
+</body>
+</html>
