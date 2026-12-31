@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 182" role="img" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
+<title>DuckDB: time to run the test queries</title><rect width="860" height="182" rx="8" fill="#0f172a"/>
+<text x="20" y="30" font-size="17" font-weight="600" fill="#e2e8f0">DuckDB: time to run the test queries</text>
+<rect x="20" y="47" width="12" height="12" rx="3" fill="#d95926"/><text x="38" y="58" font-size="13" fill="#cbd5e1">Clang</text>
+<rect x="100" y="47" width="12" height="12" rx="3" fill="#199e70"/><text x="118" y="58" font-size="13" fill="#cbd5e1">FTLC</text>
+<text x="184" y="58" font-size="13" fill="#94a3b8">Seconds, median. Lower is better.</text>
+<line x1="300" y1="78" x2="300" y2="168" stroke="#475569"/>
+<text x="288" y="100" font-size="14" text-anchor="end" fill="#cbd5e1">Built by Clang</text>
+<path d="M300 84h282.6a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-282.6z" fill="#d95926"/>
+<text x="594.6" y="100" font-size="14" fill="#e2e8f0">0.211</text>
+<text x="288" y="140" font-size="14" text-anchor="end" fill="#cbd5e1">Built by FTLC</text>
+<path d="M300 124h466.0a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-466.0z" fill="#199e70"/>
+<text x="778.0" y="140" font-size="14" fill="#e2e8f0">0.346</text>
+</svg>

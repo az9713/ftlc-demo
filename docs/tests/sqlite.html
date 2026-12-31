@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Test 1: SQLite</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; color: #cbd5e1; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+nav.top { font-size: 14px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+h1, h2, h3, h4 { color: #e2e8f0; line-height: 1.3; }
+h1 { font-size: 2em; margin-top: 0; }
+h2 { border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-top: 2em; }
+a { color: #2dd4bf; }
+a:hover { color: #fb923c; }
+strong { color: #e2e8f0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: #1e293b; color: #fb923c; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; color: #e2e8f0; padding: 0; overflow-wrap: normal; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.95em; }
+th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #1e293b; color: #e2e8f0; }
+tr:nth-child(even) td { background: #131c31; }
+blockquote { margin: 1em 0; padding: 8px 16px; background: #1e293b; border-left: 4px solid #fb923c; border-radius: 0 8px 8px 0; color: #cbd5e1; }
+hr { border: 0; border-top: 1px solid #334155; margin: 2em 0; }
+footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="../index.html">Docs home</a></nav>
+<h1 id="test-1-sqlite">Test 1: SQLite</h1>
+<p><strong>Result: pass.</strong> FTLC built SQLite without any changes, its output matched Clang's, it compiled 9.3 times faster on one thread, and the finished program ran 1.11 times faster.</p>
+<p>Measured on 30 December 2026 with FTLC 0.5.9 and Apple Clang 21 on an Apple M6 Mac. <a href="../benchmarks/method.html">How the tests were run</a> lists the full conditions.</p>
+<h2 id="what-it-is">What it is</h2>
+<p>SQLite is a database engine written in C and used in phones, browsers, and most operating systems. Its authors publish the whole engine as one C file, <code>sqlite3.c</code>, with 276,609 lines. The test adds <code>speedtest1.c</code>, SQLite's own benchmark, which runs a long series of inserts, queries, updates, and deletes.</p>
+<p>Version: SQLite 3.55.0, unmodified.</p>
+<h2 id="what-it-tests">What it tests</h2>
+<ol>
+<li><strong>Correctness.</strong> Do the two compilers' programs calculate the same answers?</li>
+<li><strong>Compile speed for C</strong>, with one large file and few headers.</li>
+<li><strong>Speed of the finished program</strong> in a single-threaded job that depends on the processor, not the disk.</li>
+</ol>
+<h2 id="is-it-a-good-test">Is it a good test?</h2>
+<table>
+<thead>
+<tr>
+<th>Strength</th>
+<th>Weakness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Needs no source changes, so nothing I edited can affect the result</td>
+<td>SQLite is a popular program for testing compilers, so FTLC may already be tuned for it</td>
+</tr>
+<tr>
+<td><code>speedtest1 --verify</code> produces a check value over the results of its queries</td>
+<td>One matching check value covers this workload, not all of SQLite. The project's full test suite was not run</td>
+</tr>
+<tr>
+<td>Runs in memory, so disk speed plays no part</td>
+<td>One file means it says nothing about sharing headers between files</td>
+</tr>
+<tr>
+<td>Quick, so it can be repeated many times</td>
+<td>C only: no templates, exceptions, or C++ library</td>
+</tr>
+</tbody>
+</table>
+<p>It is a good first test of correctness and of the optimizer. It is a poor test of FTLC's main idea, which is to avoid repeated work across many files.</p>
+<h2 id="results">Results</h2>
+<p><img alt="Bar chart of SQLite build time at -O3: Clang 6.14 seconds, FTLC on one thread 0.66 seconds, FTLC on all cores 0.15 seconds" src="../assets/sqlite-build.svg" /></p>
+<table>
+<thead>
+<tr>
+<th>Build</th>
+<th>Median</th>
+<th>Range</th>
+<th>CPU time</th>
+<th>Peak memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clang <code>-O3</code></td>
+<td>6.14 s</td>
+<td>6.13–6.20 s</td>
+<td>6.15 s</td>
+<td>445 MB</td>
+</tr>
+<tr>
+<td>FTLC <code>-O3 -j1</code></td>
+<td>0.658 s</td>
+<td>0.655–0.660 s</td>
+<td>0.65 s</td>
+<td>200 MB</td>
+</tr>
+<tr>
+<td>FTLC <code>-O3</code>, all cores</td>
+<td>0.153 s</td>
+<td>0.151–0.158 s</td>
+<td>1.04 s</td>
+<td>283 MB</td>
+</tr>
+<tr>
+<td>Clang <code>-O0</code></td>
+<td>0.554 s</td>
+<td>0.552–0.558 s</td>
+<td>0.57 s</td>
+<td>168 MB</td>
+</tr>
+<tr>
+<td>FTLC <code>-O0 -j1</code></td>
+<td>0.139 s</td>
+<td>0.138–0.139 s</td>
+<td>0.14 s</td>
+<td>163 MB</td>
+</tr>
+<tr>
+<td>FTLC <code>-O0</code>, all cores</td>
+<td>0.070 s</td>
+<td>0.069–0.072 s</td>
+<td>0.26 s</td>
+<td>178 MB</td>
+</tr>
+<tr>
+<td>Clang, check only (<code>-fsyntax-only</code>)</td>
+<td>0.159 s</td>
+<td>0.158–0.160 s</td>
+<td>0.16 s</td>
+<td>80 MB</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>-O3</code> rows combine 10 runs, five in each order. The other rows are five runs.</p>
+<p><img alt="Bar chart of SQLite benchmark run time: Clang build 1.52 seconds, FTLC build 1.37 seconds" src="../assets/sqlite-run.svg" /></p>
+<table>
+<thead>
+<tr>
+<th>Finished program</th>
+<th>Median</th>
+<th>Range</th>
+<th>Instructions</th>
+<th>Peak memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Built by Clang</td>
+<td>1.52 s</td>
+<td>1.50–1.54 s</td>
+<td>29.8 billion</td>
+<td>171 MB</td>
+</tr>
+<tr>
+<td>Built by FTLC</td>
+<td>1.37 s</td>
+<td>1.36–1.38 s</td>
+<td>27.5 billion</td>
+<td>174 MB</td>
+</tr>
+</tbody>
+</table>
+<p>Each program ran 20 times, 10 in each order. The ranges do not overlap.</p>
+<table>
+<thead>
+<tr>
+<th>Correctness check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>speedtest1 --verify</code> check value</td>
+<td>Identical</td>
+</tr>
+<tr>
+<td>100,000-row SQL script</td>
+<td>Both print <code>100000\|00000001\|00100002\|5000050000</code>, as expected</td>
+</tr>
+<tr>
+<td><code>PRAGMA integrity_check</code></td>
+<td><code>ok</code> for both</td>
+</tr>
+</tbody>
+</table>
+<h2 id="did-it-meet-expectations">Did it meet expectations?</h2>
+<table>
+<thead>
+<tr>
+<th>Expectation</th>
+<th>Outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>It builds and the output is correct</td>
+<td>Met</td>
+</tr>
+<tr>
+<td>It builds much faster</td>
+<td>Met: 9.3× on one thread, 40× when FTLC uses all cores and Clang uses its one</td>
+</tr>
+<tr>
+<td>The finished program is 1.21× faster, as the FTLC site claims</td>
+<td>Partly met: it is faster, but by 1.11×. The site's figure is an average over other programs and compares with GCC 16, so the two are not directly comparable</td>
+</tr>
+</tbody>
+</table>
+<h3 id="why-the-build-is-faster">Why the build is faster</h3>
+<p><strong>What the numbers show.</strong> Clang needs only 0.16 s to read and check the source. The other 6 s, about 97% of its build, is optimization and code generation. So the tricks that avoid repeated header work cannot explain this result. FTLC's advantage here has to come from its optimizer and code generator doing their job in less time.</p>
+<p><strong>What is less certain.</strong> The <a href="../concepts/why-ftlc-is-fast.html">design choices in the source</a> that fit this are passes that are skipped when they cannot help, linear-scan register allocation, and memory that is never freed piece by piece. I did not switch these off one by one, so I cannot say how much each contributes.</p>
+<h3 id="why-the-program-is-faster">Why the program is faster</h3>
+<p>The FTLC program executes 8% fewer instructions. That is measured. Two causes are possible and this test does not separate them:</p>
+<ul>
+<li>FTLC generates better code for SQLite.</li>
+<li>FTLC includes its own C library, while the Clang program uses Apple's. Memory allocation and copying are therefore different code in the two programs.</li>
+</ul>
+<h3 id="an-unexplained-difference">An unexplained difference</h3>
+<p>An <a href="https://github.com/rysana-os/ftlc/issues/384">independent test on x86-64 Linux</a> reports 19.8× on one core for SQLite, about twice the 9.3× here. The processor, the FTLC version (0.4.25), and the Clang version (19) all differ. The x86-64 FTLC also has two shortcuts that the Mac version lacks. I do not know which of these matters most.</p>
+<footer>Generated from <code>tests/sqlite.md</code>. Edit the Markdown file, then run <code>md_to_html.py</code> again.</footer>
+</main>
+</body>
+</html>

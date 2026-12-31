@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>What is FTLC?</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; color: #cbd5e1; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+nav.top { font-size: 14px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+h1, h2, h3, h4 { color: #e2e8f0; line-height: 1.3; }
+h1 { font-size: 2em; margin-top: 0; }
+h2 { border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-top: 2em; }
+a { color: #2dd4bf; }
+a:hover { color: #fb923c; }
+strong { color: #e2e8f0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: #1e293b; color: #fb923c; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; color: #e2e8f0; padding: 0; overflow-wrap: normal; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.95em; }
+th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #1e293b; color: #e2e8f0; }
+tr:nth-child(even) td { background: #131c31; }
+blockquote { margin: 1em 0; padding: 8px 16px; background: #1e293b; border-left: 4px solid #fb923c; border-radius: 0 8px 8px 0; color: #cbd5e1; }
+hr { border: 0; border-top: 1px solid #334155; margin: 2em 0; }
+footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="../index.html">Docs home</a></nav>
+<h1 id="what-is-ftlc">What is FTLC?</h1>
+<p>FTLC ("Faster Than Light Compiler") is a C23 and C++23 compiler, written from scratch by Rysana, that turns a whole program's source into a finished executable in one process.</p>
+<p>This page describes version 0.5.9, released on 30 December 2026. The first public release, 0.4.22, came out on 25 December 2026, so the project is days old and changes daily.</p>
+<h2 id="the-problem-it-targets">The problem it targets</h2>
+<p>A normal C++ build runs the compiler once per source file. Each run re-reads the same headers, re-parses the same templates, writes an object file, and leaves a linker to throw away the duplicates. On a large project most of that work is repeated work.</p>
+<p>FTLC removes the repetition instead of only speeding up each step.</p>
+<h2 id="the-mental-model">The mental model</h2>
+<p>Think of a traditional build as many cooks who each unpack the full pantry, cook one ingredient, and pass a box to someone who assembles the meal. FTLC is one kitchen: the pantry is unpacked once, only the dishes on the order are cooked, and they go straight to the plate.</p>
+<pre><code>Traditional build                          FTLC
+
+a.cpp -&gt; preprocess -&gt; parse -&gt; optimize -&gt; a.o \
+b.cpp -&gt; preprocess -&gt; parse -&gt; optimize -&gt; b.o  &gt; linker -&gt; app     a.cpp \
+c.cpp -&gt; preprocess -&gt; parse -&gt; optimize -&gt; c.o /                    b.cpp  &gt; one process -&gt; app
+         (headers read three times)                                  c.cpp /
+                                                                     (headers read once)
+</code></pre>
+<h2 id="what-is-in-the-box">What is in the box</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Front end</td>
+<td>Its own preprocessor, lexer, parser, and C++ semantic analysis</td>
+</tr>
+<tr>
+<td>Optimizer</td>
+<td>Its own intermediate representation (IR), inliner, loop passes, and vectorizer</td>
+</tr>
+<tr>
+<td>Back end</td>
+<td>Its own register allocator and machine-code encoder, with no assembler</td>
+</tr>
+<tr>
+<td>Linker</td>
+<td>Its own ELF, Mach-O, PE, and WebAssembly writer</td>
+</tr>
+<tr>
+<td>Libraries</td>
+<td>Its own C and C++ standard libraries, embedded in the compiler binary</td>
+</tr>
+</tbody>
+</table>
+<p>There is no LLVM or GCC code generator underneath. The compiler is about 205,000 lines, and its runtime library about 77,000 more. On macOS it is one 24.5 MB file.</p>
+<h2 id="how-a-build-flows">How a build flows</h2>
+<ol>
+<li>You run <code>ftlc -o app a.cpp b.cpp</code>.</li>
+<li>FTLC joins the sources into one stream and reads each shared header once.</li>
+<li>It loads the parts of the standard library you use from an image that was tokenized when FTLC itself was built.</li>
+<li>It parses everything, then starts at <code>main</code> and converts only reachable functions to IR.</li>
+<li>It optimizes functions in parallel. The thread that optimizes a function also generates its machine code.</li>
+<li>It writes the signed executable directly.</li>
+</ol>
+<p><a href="../concepts/compilation-pipeline.html">The compilation pipeline</a> covers each step. <a href="../concepts/why-ftlc-is-fast.html">Why FTLC is fast</a> explains which steps save the time.</p>
+<h2 id="what-ftlc-is-not">What FTLC is not</h2>
+<ul>
+<li><strong>Not a drop-in linker partner.</strong> It cannot link <code>.o</code>, <code>.a</code>, <code>.so</code>, or <code>.dylib</code> files made by other compilers, and it cannot create shared libraries. You compile dependencies from source.</li>
+<li><strong>Not mature on macOS.</strong> x86-64 Linux is the stable target. The macOS build is labelled experimental, and its library lacks some system headers and names. See <a href="../troubleshooting/common-issues.html">common issues</a>.</li>
+<li><strong>Not a sanitizer or debugging platform.</strong> It has no AddressSanitizer or ThreadSanitizer, and on macOS <code>-g</code> writes no line information yet.</li>
+<li><strong>Not proven by its own claims.</strong> The vendor's figures compare FTLC with GCC running on one thread. See <a href="../benchmarks/results.html">the measured results</a> for a comparison on equal terms.</li>
+</ul>
+<footer>Generated from <code>overview/what-is-ftlc.md</code>. Edit the Markdown file, then run <code>md_to_html.py</code> again.</footer>
+</main>
+</body>
+</html>

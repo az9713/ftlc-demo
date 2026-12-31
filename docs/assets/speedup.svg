@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 222" role="img" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
+<title>Build speed of FTLC compared with Clang, one thread each</title><rect width="860" height="222" rx="8" fill="#0f172a"/>
+<text x="20" y="30" font-size="17" font-weight="600" fill="#e2e8f0">Build speed of FTLC compared with Clang, one thread each</text>
+<rect x="20" y="47" width="12" height="12" rx="3" fill="#199e70"/><text x="38" y="58" font-size="13" fill="#cbd5e1">FTLC</text>
+<text x="104" y="58" font-size="13" fill="#94a3b8">Times faster at -O3. Higher is better.</text>
+<line x1="300" y1="78" x2="300" y2="208" stroke="#475569"/>
+<text x="288" y="100" font-size="14" text-anchor="end" fill="#cbd5e1">SQLite</text>
+<path d="M300 84h124.6a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-124.6z" fill="#199e70"/>
+<text x="436.6" y="100" font-size="14" fill="#e2e8f0">9.3×</text>
+<text x="288" y="140" font-size="14" text-anchor="end" fill="#cbd5e1">DuckDB</text>
+<path d="M300 124h142.5a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-142.5z" fill="#199e70"/>
+<text x="454.5" y="140" font-size="14" fill="#e2e8f0">10.6×</text>
+<text x="288" y="180" font-size="14" text-anchor="end" fill="#cbd5e1">RocksDB</text>
+<path d="M300 164h466.0a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-466.0z" fill="#199e70"/>
+<text x="778.0" y="180" font-size="14" fill="#e2e8f0">34×</text>
+</svg>

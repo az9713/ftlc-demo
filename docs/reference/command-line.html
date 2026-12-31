@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Command-line reference</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; color: #cbd5e1; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+nav.top { font-size: 14px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+h1, h2, h3, h4 { color: #e2e8f0; line-height: 1.3; }
+h1 { font-size: 2em; margin-top: 0; }
+h2 { border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-top: 2em; }
+a { color: #2dd4bf; }
+a:hover { color: #fb923c; }
+strong { color: #e2e8f0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: #1e293b; color: #fb923c; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; color: #e2e8f0; padding: 0; overflow-wrap: normal; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.95em; }
+th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #1e293b; color: #e2e8f0; }
+tr:nth-child(even) td { background: #131c31; }
+blockquote { margin: 1em 0; padding: 8px 16px; background: #1e293b; border-left: 4px solid #fb923c; border-radius: 0 8px 8px 0; color: #cbd5e1; }
+hr { border: 0; border-top: 1px solid #334155; margin: 2em 0; }
+footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="../index.html">Docs home</a></nav>
+<h1 id="command-line-reference">Command-line reference</h1>
+<p>The FTLC 0.5.9 options most useful for building and measuring programs. Option spelling follows GCC. <code>ftlc help all</code> prints the compiler's own list.</p>
+<h2 id="commands">Commands</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ftlc [options] &lt;files&gt;...</code></td>
+<td>Compile and link a program (<code>a.out</code> by default)</td>
+</tr>
+<tr>
+<td><code>ftlc run &lt;file&gt; [args]...</code></td>
+<td>Compile and run; an unchanged file is not compiled again</td>
+</tr>
+<tr>
+<td><code>ftlc upgrade [&lt;version&gt;]</code></td>
+<td>Install the newest release, or the named one</td>
+</tr>
+<tr>
+<td><code>ftlc install &lt;tool&gt;</code></td>
+<td>Add a tool, such as <code>ts</code> (a TypeScript compiler)</td>
+</tr>
+<tr>
+<td><code>ftlc help [&lt;topic&gt;]</code></td>
+<td>Show options for a topic, or <code>all</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="output">Output</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-o &lt;file&gt;</code></td>
+<td>Name the output</td>
+</tr>
+<tr>
+<td><code>-c</code></td>
+<td>Check a file and store its source in a <code>.o</code> for a later <code>ftlc</code> link</td>
+</tr>
+<tr>
+<td><code>-E</code></td>
+<td>Preprocess only</td>
+</tr>
+<tr>
+<td><code>-fsyntax-only</code></td>
+<td>Check only, write nothing</td>
+</tr>
+<tr>
+<td><code>-S</code></td>
+<td>Write an assembly listing (not available on macOS)</td>
+</tr>
+<tr>
+<td><code>-g</code></td>
+<td>Add debug information; also selects <code>-O0</code> unless you give an <code>-O</code> level</td>
+</tr>
+</tbody>
+</table>
+<h2 id="speed-and-optimization">Speed and optimization</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-O3</code></td>
+<td>Full optimization. The default; <code>-O1</code>, <code>-O2</code>, <code>-Ofast</code>, and <code>-Og</code> mean the same</td>
+</tr>
+<tr>
+<td><code>-O0</code></td>
+<td>No optimization: the fastest build</td>
+</tr>
+<tr>
+<td><code>-Os</code>, <code>-Oz</code></td>
+<td>Smaller code</td>
+</tr>
+<tr>
+<td><code>-j &lt;n&gt;</code></td>
+<td>Use <code>n</code> threads. Default: one per core</td>
+</tr>
+<tr>
+<td><code>--cache</code>, <code>--cache=off</code></td>
+<td>Turn the compile cache on or off. Off by default</td>
+</tr>
+<tr>
+<td><code>--time</code></td>
+<td>Print the time spent in each phase</td>
+</tr>
+<tr>
+<td><code>--diff-opt &lt;file&gt;</code></td>
+<td>Build at <code>-O0</code> and <code>-O3</code>, run both, and compare the output</td>
+</tr>
+<tr>
+<td><code>--facts=&lt;file&gt;</code></td>
+<td>Write the optimizer's decisions as JSON</td>
+</tr>
+</tbody>
+</table>
+<h2 id="language">Language</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-std=c17</code>, <code>-std=gnu23</code></td>
+<td>C standard. Default: <code>gnu23</code></td>
+</tr>
+<tr>
+<td><code>-std=c++&lt;year&gt;</code></td>
+<td>Any value below <code>c++26</code> compiles as C++23</td>
+</tr>
+<tr>
+<td><code>-std=c++26</code></td>
+<td>C++23 plus contracts and pack indexing (experimental)</td>
+</tr>
+<tr>
+<td><code>-fsanitize=undefined</code></td>
+<td>Check for undefined behavior at run time. The only sanitizer</td>
+</tr>
+</tbody>
+</table>
+<p>An unknown <code>-f</code> option is an error, not a warning.</p>
+<h2 id="environment-variables">Environment variables</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FTLC_INSTALL</code></td>
+<td>Installer only: install into this folder instead of <code>~/.ftlc</code></td>
+</tr>
+<tr>
+<td><code>FTLC_CACHE=1</code></td>
+<td>Use the cache for every compile</td>
+</tr>
+<tr>
+<td><code>FTLC_CACHE_DIR</code></td>
+<td>Cache folder. Default: <code>~/.cache/ftlc</code>, or under <code>$XDG_CACHE_HOME</code></td>
+</tr>
+<tr>
+<td><code>FTLC_CACHE_SIZE</code></td>
+<td>Largest cache size. Default: <code>2G</code></td>
+</tr>
+<tr>
+<td><code>FTLC_JOBS</code></td>
+<td>Default thread count, as <code>-j</code></td>
+</tr>
+<tr>
+<td><code>TMPDIR</code></td>
+<td>Folder for temporary files</td>
+</tr>
+</tbody>
+</table>
+<h2 id="exit-codes">Exit codes</h2>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Success; warnings are allowed</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Errors in the program</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Wrong command line; nothing was compiled</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Internal compiler error: report it</td>
+</tr>
+</tbody>
+</table>
+<p><code>ftlc run</code> returns the program's own exit code.</p>
+<footer>Generated from <code>reference/command-line.md</code>. Edit the Markdown file, then run <code>md_to_html.py</code> again.</footer>
+</main>
+</body>
+</html>

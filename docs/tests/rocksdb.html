@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Test 2: RocksDB</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; color: #cbd5e1; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+nav.top { font-size: 14px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+h1, h2, h3, h4 { color: #e2e8f0; line-height: 1.3; }
+h1 { font-size: 2em; margin-top: 0; }
+h2 { border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-top: 2em; }
+a { color: #2dd4bf; }
+a:hover { color: #fb923c; }
+strong { color: #e2e8f0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: #1e293b; color: #fb923c; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; color: #e2e8f0; padding: 0; overflow-wrap: normal; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.95em; }
+th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #1e293b; color: #e2e8f0; }
+tr:nth-child(even) td { background: #131c31; }
+blockquote { margin: 1em 0; padding: 8px 16px; background: #1e293b; border-left: 4px solid #fb923c; border-radius: 0 8px 8px 0; color: #cbd5e1; }
+hr { border: 0; border-top: 1px solid #334155; margin: 2em 0; }
+footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="../index.html">Docs home</a></nav>
+<h1 id="test-2-rocksdb">Test 2: RocksDB</h1>
+<p><strong>Result: pass, but only after changing the source.</strong> RocksDB did not compile as published. With small Mac-specific changes, FTLC built it correctly, and 34 times faster than Clang on one thread.</p>
+<p>Measured on 30 December 2026 with FTLC 0.5.9 and Apple Clang 21 on an Apple M6 Mac. <a href="../benchmarks/method.html">How the tests were run</a> lists the full conditions.</p>
+<h2 id="what-it-is">What it is</h2>
+<p>RocksDB is a storage engine from Meta: a C++ library that keeps sorted keys and values on disk. The test builds <code>ldb</code>, its command-line tool, which pulls in most of the library.</p>
+<p>Version: RocksDB 11.14.0. The FTLC single-command build passes 375 source files to one <code>ftlc</code> command.</p>
+<h2 id="what-it-tests">What it tests</h2>
+<ol>
+<li><strong>Build speed on a large project with many files</strong>, where the same headers are included again and again. This is the case FTLC is designed for.</li>
+<li><strong>Two ways of building:</strong> all files in one FTLC command, and the usual CMake method with one compiler run per file.</li>
+<li><strong>Correctness</strong>, by writing a database of one million rows and reading it back.</li>
+</ol>
+<p>It is also the project in the FTLC site's main speed claim.</p>
+<h2 id="is-it-a-good-test">Is it a good test?</h2>
+<table>
+<thead>
+<tr>
+<th>Strength</th>
+<th>Weakness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Real, large, and split over hundreds of files</td>
+<td>FTLC's developers use it as their showcase, so FTLC may be tuned for it</td>
+</tr>
+<tr>
+<td>Tests normal CMake use as well as FTLC's preferred method</td>
+<td>Needed source changes, so it is not RocksDB exactly as published</td>
+</tr>
+<tr>
+<td>Each program reads the other's database, a strong check</td>
+<td>One million small rows cover a small part of the features. RocksDB's own tests were not run</td>
+</tr>
+<tr>
+<td></td>
+<td>The speed of the finished program was not measured</td>
+</tr>
+</tbody>
+</table>
+<p>It is the best of the four tests for FTLC's main idea. It is a weak test of whether FTLC handles unfamiliar code.</p>
+<h2 id="results">Results</h2>
+<h3 id="did-it-build">Did it build?</h3>
+<table>
+<thead>
+<tr>
+<th>Attempt</th>
+<th>Outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source as published</td>
+<td>Failed: <code>arm_neon.h</code> not found</td>
+</tr>
+<tr>
+<td>With changes, one command</td>
+<td>Built</td>
+</tr>
+<tr>
+<td>With changes, CMake</td>
+<td>Built, using a replacement for Apple's <code>ar</code></td>
+</tr>
+</tbody>
+</table>
+<p>Fixing <code>arm_neon.h</code> revealed four more gaps in turn: <code>mach/clock.h</code>, <code>prctl</code>, <code>st_gen</code>, and <code>radvisory</code>. The <a href="../benchmarks/method.html#source-changes">method page</a> lists every change.</p>
+<h3 id="is-the-output-correct">Is the output correct?</h3>
+<table>
+<thead>
+<tr>
+<th>Check, one million rows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Load, compact, <code>checkconsistency</code></td>
+<td><code>OK</code> for all three programs</td>
+</tr>
+<tr>
+<td>SHA-256 of a full scan</td>
+<td>Identical for all three programs</td>
+</tr>
+<tr>
+<td>Clang's program reads FTLC's database, and the reverse</td>
+<td>Both work, with the same checksum</td>
+</tr>
+</tbody>
+</table>
+<h3 id="how-long-does-the-build-take">How long does the build take?</h3>
+<p><img alt="Bar chart of RocksDB build time: Clang on one thread 289 seconds, Clang with 12 jobs 51.6 seconds, FTLC on one thread 8.5 seconds, FTLC through CMake with 12 jobs 6.9 seconds, FTLC in one command on all cores 4.9 seconds" src="../assets/rocksdb-build.svg" /></p>
+<table>
+<thead>
+<tr>
+<th>Build at <code>-O3</code></th>
+<th>Median</th>
+<th>Range</th>
+<th>Runs</th>
+<th>CPU time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clang, one job</td>
+<td>289.2 s</td>
+<td>one run</td>
+<td>1</td>
+<td>287 s</td>
+</tr>
+<tr>
+<td>Clang, one job, check only</td>
+<td>203 s</td>
+<td>one run</td>
+<td>1</td>
+<td>201 s</td>
+</tr>
+<tr>
+<td>Clang, 12 jobs</td>
+<td>51.6 s</td>
+<td>49.2–52.2 s</td>
+<td>3</td>
+<td>546 s</td>
+</tr>
+<tr>
+<td>FTLC, one command, 1 thread</td>
+<td>8.47 s</td>
+<td>8.40–8.49 s</td>
+<td>3</td>
+<td>8.5 s</td>
+</tr>
+<tr>
+<td>FTLC, one command, 2 threads</td>
+<td>5.44 s</td>
+<td>5.41–5.47 s</td>
+<td>3</td>
+<td>9.2 s</td>
+</tr>
+<tr>
+<td>FTLC, one command, 6 threads</td>
+<td>4.89 s</td>
+<td>4.86–4.90 s</td>
+<td>3</td>
+<td>10.4 s</td>
+</tr>
+<tr>
+<td>FTLC, one command, all cores</td>
+<td>4.89 s</td>
+<td>4.76–5.14 s</td>
+<td>10</td>
+<td>11.9 s</td>
+</tr>
+<tr>
+<td>FTLC through CMake, 12 jobs</td>
+<td>6.90 s</td>
+<td>6.83–7.02 s</td>
+<td>3</td>
+<td>45.9 s</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Comparison</th>
+<th>Clang ÷ FTLC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One thread each</td>
+<td>34×</td>
+</tr>
+<tr>
+<td>All cores each, FTLC in one command</td>
+<td>10.6×</td>
+</tr>
+<tr>
+<td>All cores each, both through CMake</td>
+<td>7.5×</td>
+</tr>
+</tbody>
+</table>
+<h2 id="did-it-meet-expectations">Did it meet expectations?</h2>
+<table>
+<thead>
+<tr>
+<th>Expectation</th>
+<th>Outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>It builds</td>
+<td>Not met as published. Met after changes</td>
+</tr>
+<tr>
+<td>The output is correct</td>
+<td>Met</td>
+</tr>
+<tr>
+<td>A large build speedup</td>
+<td>Met</td>
+</tr>
+<tr>
+<td>1.98 s, as on the FTLC site</td>
+<td>Not reproduced: 4.9 s here. The site does not give its computer, RocksDB version, or build target, so this neither confirms nor refutes the claim</td>
+</tr>
+</tbody>
+</table>
+<h3 id="why-the-advantage-is-larger-than-for-sqlite">Why the advantage is larger than for SQLite</h3>
+<p>On one thread the factor is 34× here and 9.3× for SQLite. The reason is repeated work: Clang handles every file separately and reads the shared headers again each time. I measured this in two ways:</p>
+<ul>
+<li><strong>Lines read.</strong> The 375 files contain 257,657 lines. With headers included, Clang reads 32.3 million, about 125 times as many.</li>
+<li><strong>Time.</strong> Clang took 203 s only to read and check the files, in one run without generating code. That is 70% of its 289 s build. FTLC's own timing shows about 1.1 s for the same stage.</li>
+</ul>
+<p>In the remaining work, optimization and code generation, FTLC's advantage is about 11×, much the same as for SQLite and DuckDB.</p>
+<h3 id="why-more-cores-help-clang-more-than-ftlc">Why more cores help Clang more than FTLC</h3>
+<p>The gap narrows from 34× on one thread to 10.6× on all cores. Clang's work splits easily, because each file is independent. FTLC gained only 1.7× from 12 threads.</p>
+<p>FTLC's own timing shows where: optimization fell only from 7.1 s to 3.5 s. Part of that phase must be waiting for a single thread. <strong>I do not know which part</strong>, and I did not investigate further.</p>
+<h3 id="why-the-cmake-build-is-slower">Why the CMake build is slower</h3>
+<p>Through CMake, FTLC used 45.9 s of CPU time instead of 11.9 s. This is expected from its design. With <code>-c</code>, FTLC checks each file and stores its <em>source</em> in the <code>.o</code> file. The link step then compiles everything again. The headers are therefore read once per file, as with a normal compiler.</p>
+<h3 id="why-clang-used-more-cpu-time-with-12-jobs">Why Clang used more CPU time with 12 jobs</h3>
+<p>Clang's CPU time rose from 287 s to 546 s for the same work. Ten of this Mac's 12 cores are slower than the fastest two, so the same work takes more seconds there. Competition for shared memory and lower clock speeds under load could add to this. I did not measure how much each contributes.</p>
+<footer>Generated from <code>tests/rocksdb.md</code>. Edit the Markdown file, then run <code>md_to_html.py</code> again.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,175 @@
+project,measurement,compiler,threads,batch,run,wall_seconds,cpu_seconds,peak_memory_mb
+SQLite,build -O3,Clang,1,sqlite-build-1,1,6.1309,6.145,444
+SQLite,build -O3,Clang,1,sqlite-build-1,2,6.1331,6.152,440
+SQLite,build -O3,Clang,1,sqlite-build-1,3,6.1407,6.153,444
+SQLite,build -O3,Clang,1,sqlite-build-1,4,6.1417,6.159,443
+SQLite,build -O3,Clang,1,sqlite-build-1,5,6.1956,6.202,444
+SQLite,build -O3,FTLC,1,sqlite-build-1,1,0.6575,0.655,200
+SQLite,build -O3,FTLC,1,sqlite-build-1,2,0.6568,0.654,200
+SQLite,build -O3,FTLC,1,sqlite-build-1,3,0.6551,0.653,200
+SQLite,build -O3,FTLC,1,sqlite-build-1,4,0.6564,0.654,200
+SQLite,build -O3,FTLC,1,sqlite-build-1,5,0.658,0.655,200
+SQLite,build -O3,FTLC,all,sqlite-build-1,1,0.1514,1.037,282
+SQLite,build -O3,FTLC,all,sqlite-build-1,2,0.1524,1.043,283
+SQLite,build -O3,FTLC,all,sqlite-build-1,3,0.1531,1.042,284
+SQLite,build -O3,FTLC,all,sqlite-build-1,4,0.1536,1.028,283
+SQLite,build -O3,FTLC,all,sqlite-build-1,5,0.1522,1.04,284
+SQLite,build -O3,FTLC,all,sqlite-build-2,6,0.1524,1.033,282
+SQLite,build -O3,FTLC,all,sqlite-build-2,7,0.1537,1.028,283
+SQLite,build -O3,FTLC,all,sqlite-build-2,8,0.1528,1.04,282
+SQLite,build -O3,FTLC,all,sqlite-build-2,9,0.1579,1.04,281
+SQLite,build -O3,FTLC,all,sqlite-build-2,10,0.1511,1.02,283
+SQLite,build -O3,FTLC,1,sqlite-build-2,6,0.6584,0.656,200
+SQLite,build -O3,FTLC,1,sqlite-build-2,7,0.6583,0.656,200
+SQLite,build -O3,FTLC,1,sqlite-build-2,8,0.6576,0.655,200
+SQLite,build -O3,FTLC,1,sqlite-build-2,9,0.6604,0.658,200
+SQLite,build -O3,FTLC,1,sqlite-build-2,10,0.6584,0.657,200
+SQLite,build -O3,Clang,1,sqlite-build-2,6,6.1472,6.167,448
+SQLite,build -O3,Clang,1,sqlite-build-2,7,6.1445,6.16,445
+SQLite,build -O3,Clang,1,sqlite-build-2,8,6.1403,6.159,449
+SQLite,build -O3,Clang,1,sqlite-build-2,9,6.131,6.147,447
+SQLite,build -O3,Clang,1,sqlite-build-2,10,6.136,6.155,445
+SQLite,build -O0,Clang,1,sqlite-build-O0,1,0.5536,0.568,168
+SQLite,build -O0,Clang,1,sqlite-build-O0,2,0.5578,0.573,168
+SQLite,build -O0,Clang,1,sqlite-build-O0,3,0.5543,0.572,168
+SQLite,build -O0,Clang,1,sqlite-build-O0,4,0.5515,0.567,168
+SQLite,build -O0,Clang,1,sqlite-build-O0,5,0.5518,0.573,168
+SQLite,build -O0,FTLC,1,sqlite-build-O0,1,0.1389,0.137,163
+SQLite,build -O0,FTLC,1,sqlite-build-O0,2,0.1379,0.136,163
+SQLite,build -O0,FTLC,1,sqlite-build-O0,3,0.1387,0.136,163
+SQLite,build -O0,FTLC,1,sqlite-build-O0,4,0.1385,0.136,163
+SQLite,build -O0,FTLC,1,sqlite-build-O0,5,0.1389,0.137,163
+SQLite,build -O0,FTLC,all,sqlite-build-O0,1,0.0691,0.267,179
+SQLite,build -O0,FTLC,all,sqlite-build-O0,2,0.0698,0.259,178
+SQLite,build -O0,FTLC,all,sqlite-build-O0,3,0.0701,0.263,178
+SQLite,build -O0,FTLC,all,sqlite-build-O0,4,0.072,0.269,178
+SQLite,build -O0,FTLC,all,sqlite-build-O0,5,0.0688,0.259,179
+SQLite,check only,Clang,1,sqlite-build-O0,1,0.1576,0.154,80
+SQLite,check only,Clang,1,sqlite-build-O0,2,0.1586,0.155,79
+SQLite,check only,Clang,1,sqlite-build-O0,3,0.1597,0.157,80
+SQLite,check only,Clang,1,sqlite-build-O0,4,0.1602,0.157,80
+SQLite,check only,Clang,1,sqlite-build-O0,5,0.1584,0.155,80
+SQLite,run speedtest1,Clang,1,sqlite-run-1,1,1.5348,1.532,171
+SQLite,run speedtest1,Clang,1,sqlite-run-1,2,1.5305,1.528,171
+SQLite,run speedtest1,Clang,1,sqlite-run-1,3,1.5305,1.528,171
+SQLite,run speedtest1,Clang,1,sqlite-run-1,4,1.5428,1.54,171
+SQLite,run speedtest1,Clang,1,sqlite-run-1,5,1.5218,1.519,171
+SQLite,run speedtest1,Clang,1,sqlite-run-1,6,1.5275,1.526,171
+SQLite,run speedtest1,Clang,1,sqlite-run-1,7,1.5211,1.519,171
+SQLite,run speedtest1,Clang,1,sqlite-run-1,8,1.5302,1.528,171
+SQLite,run speedtest1,Clang,1,sqlite-run-1,9,1.5258,1.523,171
+SQLite,run speedtest1,Clang,1,sqlite-run-1,10,1.5265,1.524,171
+SQLite,run speedtest1,FTLC,1,sqlite-run-1,1,1.3788,1.377,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-1,2,1.3726,1.372,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-1,3,1.3734,1.371,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-1,4,1.3705,1.37,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-1,5,1.3647,1.362,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-1,6,1.3647,1.363,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-1,7,1.371,1.369,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-1,8,1.3665,1.364,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-1,9,1.3737,1.371,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-1,10,1.3648,1.362,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-2,11,1.362,1.36,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-2,12,1.3687,1.366,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-2,13,1.3622,1.36,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-2,14,1.373,1.371,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-2,15,1.3694,1.367,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-2,16,1.3703,1.368,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-2,17,1.3674,1.365,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-2,18,1.363,1.36,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-2,19,1.3677,1.365,174
+SQLite,run speedtest1,FTLC,1,sqlite-run-2,20,1.3754,1.372,174
+SQLite,run speedtest1,Clang,1,sqlite-run-2,11,1.5157,1.513,171
+SQLite,run speedtest1,Clang,1,sqlite-run-2,12,1.5125,1.51,171
+SQLite,run speedtest1,Clang,1,sqlite-run-2,13,1.5098,1.508,171
+SQLite,run speedtest1,Clang,1,sqlite-run-2,14,1.501,1.498,171
+SQLite,run speedtest1,Clang,1,sqlite-run-2,15,1.5176,1.515,171
+SQLite,run speedtest1,Clang,1,sqlite-run-2,16,1.5085,1.507,171
+SQLite,run speedtest1,Clang,1,sqlite-run-2,17,1.505,1.504,171
+SQLite,run speedtest1,Clang,1,sqlite-run-2,18,1.5082,1.506,171
+SQLite,run speedtest1,Clang,1,sqlite-run-2,19,1.5126,1.512,171
+SQLite,run speedtest1,Clang,1,sqlite-run-2,20,1.5117,1.509,171
+RocksDB,"build, one command",FTLC,all,rocksdb-ftlc-1,1,4.8712,11.807,3422
+RocksDB,"build, one command",FTLC,all,rocksdb-ftlc-1,2,4.7835,11.734,3414
+RocksDB,"build, one command",FTLC,all,rocksdb-ftlc-1,3,4.7641,11.85,3395
+RocksDB,"build, one command",FTLC,all,rocksdb-ftlc-1,4,4.8495,11.766,3414
+RocksDB,"build, one command",FTLC,all,rocksdb-ftlc-1,5,4.8279,11.966,3421
+RocksDB,"build, one command",FTLC,1,rocksdb-scale,1,8.4714,8.464,3091
+RocksDB,"build, one command",FTLC,1,rocksdb-scale,2,8.4882,8.476,3092
+RocksDB,"build, one command",FTLC,1,rocksdb-scale,3,8.4022,8.398,3091
+RocksDB,"build, one command",FTLC,2,rocksdb-scale,1,5.4126,9.17,3145
+RocksDB,"build, one command",FTLC,2,rocksdb-scale,2,5.4348,9.206,3147
+RocksDB,"build, one command",FTLC,2,rocksdb-scale,3,5.4688,9.265,3145
+RocksDB,"build, one command",FTLC,6,rocksdb-scale,1,4.8614,10.312,3254
+RocksDB,"build, one command",FTLC,6,rocksdb-scale,2,4.89,10.384,3258
+RocksDB,"build, one command",FTLC,6,rocksdb-scale,3,4.9011,10.429,3264
+RocksDB,build with CMake,FTLC,12,rocksdb-cmake-1,1,6.8325,45.54,2320
+RocksDB,build with CMake,FTLC,12,rocksdb-cmake-1,2,6.8984,45.875,2323
+RocksDB,build with CMake,FTLC,12,rocksdb-cmake-1,3,7.0234,46.42,2327
+RocksDB,build with CMake,Clang,12,rocksdb-cmake-1,1,49.2327,529.005,786
+RocksDB,build with CMake,Clang,12,rocksdb-cmake-1,2,51.6473,545.503,801
+RocksDB,build with CMake,Clang,12,rocksdb-cmake-1,3,52.1657,547.795,800
+RocksDB,"build, one command",FTLC,all,rocksdb-ftlc-2,6,5.1407,12.357,3421
+RocksDB,"build, one command",FTLC,all,rocksdb-ftlc-2,7,5.0785,12.235,3421
+RocksDB,"build, one command",FTLC,all,rocksdb-ftlc-2,8,4.9652,11.993,3406
+RocksDB,"build, one command",FTLC,all,rocksdb-ftlc-2,9,4.9122,11.805,3422
+RocksDB,"build, one command",FTLC,all,rocksdb-ftlc-2,10,5.0085,11.951,3384
+DuckDB,build -O3,FTLC,all,duckdb-ftlc,1,5.0875,25.787,5403
+DuckDB,build -O3,FTLC,all,duckdb-ftlc,2,5.0009,25.789,5399
+DuckDB,build -O3,FTLC,all,duckdb-ftlc,3,5.0017,25.847,5396
+DuckDB,build -O3,FTLC,all,duckdb-ftlc,4,4.9969,25.744,5396
+DuckDB,build -O3,FTLC,all,duckdb-ftlc,5,5.0265,25.833,5391
+DuckDB,build -O3,FTLC,1,duckdb-scale,1,15.5232,15.514,5142
+DuckDB,build -O3,FTLC,1,duckdb-scale,2,15.2586,15.256,5142
+DuckDB,build -O3,FTLC,1,duckdb-scale,3,15.1601,15.153,5142
+DuckDB,build -O3,FTLC,2,duckdb-scale,1,10.35,16.818,5194
+DuckDB,build -O3,FTLC,2,duckdb-scale,2,10.3691,16.845,5193
+DuckDB,build -O3,FTLC,2,duckdb-scale,3,10.3958,16.894,5193
+DuckDB,build -O3,FTLC,6,duckdb-scale,1,5.8333,20.86,5296
+DuckDB,build -O3,FTLC,6,duckdb-scale,2,5.8899,20.98,5294
+DuckDB,build -O3,FTLC,6,duckdb-scale,3,5.9025,21.025,5294
+DuckDB,run queries,Clang,all,duckdb-run-1,1,0.221,0.462,658
+DuckDB,run queries,Clang,all,duckdb-run-1,2,0.2115,0.455,658
+DuckDB,run queries,Clang,all,duckdb-run-1,3,0.2076,0.452,657
+DuckDB,run queries,Clang,all,duckdb-run-1,4,0.2081,0.449,658
+DuckDB,run queries,Clang,all,duckdb-run-1,5,0.2123,0.452,658
+DuckDB,run queries,Clang,all,duckdb-run-1,6,0.2147,0.458,658
+DuckDB,run queries,Clang,all,duckdb-run-1,7,0.217,0.463,658
+DuckDB,run queries,Clang,all,duckdb-run-1,8,0.2122,0.463,658
+DuckDB,run queries,Clang,all,duckdb-run-1,9,0.2162,0.466,658
+DuckDB,run queries,Clang,all,duckdb-run-1,10,0.2134,0.451,658
+DuckDB,run queries,FTLC,all,duckdb-run-1,1,0.3457,0.681,672
+DuckDB,run queries,FTLC,all,duckdb-run-1,2,0.3698,0.697,672
+DuckDB,run queries,FTLC,all,duckdb-run-1,3,0.3458,0.685,672
+DuckDB,run queries,FTLC,all,duckdb-run-1,4,0.3427,0.673,672
+DuckDB,run queries,FTLC,all,duckdb-run-1,5,0.361,0.684,672
+DuckDB,run queries,FTLC,all,duckdb-run-1,6,0.3505,0.676,672
+DuckDB,run queries,FTLC,all,duckdb-run-1,7,0.3542,0.688,672
+DuckDB,run queries,FTLC,all,duckdb-run-1,8,0.3467,0.677,672
+DuckDB,run queries,FTLC,all,duckdb-run-1,9,0.3461,0.682,672
+DuckDB,run queries,FTLC,all,duckdb-run-1,10,0.3557,0.688,672
+DuckDB,run queries,FTLC,all,duckdb-run-2,11,0.343,0.669,672
+DuckDB,run queries,FTLC,all,duckdb-run-2,12,0.3434,0.673,672
+DuckDB,run queries,FTLC,all,duckdb-run-2,13,0.3422,0.668,672
+DuckDB,run queries,FTLC,all,duckdb-run-2,14,0.3442,0.676,672
+DuckDB,run queries,FTLC,all,duckdb-run-2,15,0.341,0.671,672
+DuckDB,run queries,FTLC,all,duckdb-run-2,16,0.3481,0.684,672
+DuckDB,run queries,FTLC,all,duckdb-run-2,17,0.3743,0.709,672
+DuckDB,run queries,FTLC,all,duckdb-run-2,18,0.4094,0.726,672
+DuckDB,run queries,FTLC,all,duckdb-run-2,19,0.3409,0.666,672
+DuckDB,run queries,FTLC,all,duckdb-run-2,20,0.3455,0.676,672
+DuckDB,run queries,Clang,all,duckdb-run-2,11,0.21,0.452,658
+DuckDB,run queries,Clang,all,duckdb-run-2,12,0.2085,0.451,657
+DuckDB,run queries,Clang,all,duckdb-run-2,13,0.2086,0.441,658
+DuckDB,run queries,Clang,all,duckdb-run-2,14,0.207,0.454,657
+DuckDB,run queries,Clang,all,duckdb-run-2,15,0.2127,0.462,658
+DuckDB,run queries,Clang,all,duckdb-run-2,16,0.2116,0.462,658
+DuckDB,run queries,Clang,all,duckdb-run-2,17,0.2098,0.454,658
+DuckDB,run queries,Clang,all,duckdb-run-2,18,0.2095,0.438,657
+DuckDB,run queries,Clang,all,duckdb-run-2,19,0.2082,0.456,658
+DuckDB,run queries,Clang,all,duckdb-run-2,20,0.2079,0.456,658
+DuckDB,build -O3,Clang,1,duckdb-clang,1,160.9281,160.807,7140
+DuckDB,build -O3,Clang,1,duckdb-clang,2,162.3132,162.248,7150
+DuckDB,check only,Clang,1,duckdb-clang-syntax,1,11.2442,11.108,2976
+DuckDB,check only,Clang,1,duckdb-clang-syntax,2,11.2499,11.23,2976
+RocksDB,build with CMake,Clang,1,rocksdb-clang-j1,1,289.2321,287.261,797

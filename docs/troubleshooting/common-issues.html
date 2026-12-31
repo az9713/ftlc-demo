@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Common issues</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; color: #cbd5e1; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+nav.top { font-size: 14px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+h1, h2, h3, h4 { color: #e2e8f0; line-height: 1.3; }
+h1 { font-size: 2em; margin-top: 0; }
+h2 { border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-top: 2em; }
+a { color: #2dd4bf; }
+a:hover { color: #fb923c; }
+strong { color: #e2e8f0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: #1e293b; color: #fb923c; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; color: #e2e8f0; padding: 0; overflow-wrap: normal; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.95em; }
+th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #1e293b; color: #e2e8f0; }
+tr:nth-child(even) td { background: #131c31; }
+blockquote { margin: 1em 0; padding: 8px 16px; background: #1e293b; border-left: 4px solid #fb923c; border-radius: 0 8px 8px 0; color: #cbd5e1; }
+hr { border: 0; border-top: 1px solid #334155; margin: 2em 0; }
+footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="../index.html">Docs home</a></nav>
+<h1 id="common-issues">Common issues</h1>
+<p>Problems seen while building SQLite, RocksDB, DuckDB, and PostgreSQL with FTLC 0.5.9 on macOS, on 30 December 2026. FTLC changes daily, so try the newest version first.</p>
+<h2 id="arm_neonh-file-not-found"><code>'arm_neon.h' file not found</code></h2>
+<p><strong>Cause:</strong> FTLC 0.5.9 has no NEON intrinsics header (<a href="https://github.com/rysana-os/ftlc/issues/3">issue #3</a>). Many projects include it whenever they see an arm64 CPU.</p>
+<p><strong>Fix:</strong> Use the project's portable code path. RocksDB's bundled xxHash includes the header even when you select the scalar version, so guard the <code>#include</code> as well and build with <code>-DXXH_VECTOR=0</code>.</p>
+<p><strong>If that doesn't work:</strong> Build that project on x86-64 Linux, where FTLC supports the Intel intrinsics.</p>
+<h2 id="inline-assembly-for-target-a64-macos-is-not-supported-by-ftlc-yet"><code>inline assembly for target a64-macos is not supported by FTLC yet</code></h2>
+<p><strong>Cause:</strong> FTLC does not recognize that assembly instruction. In DuckDB it is one line that reads a thread register (<code>tpidrro_el0</code>).</p>
+<p><strong>Fix:</strong> Replace the line with portable code. DuckDB already falls back to a hash of the thread ID on other systems:</p>
+<pre><code class="language-cpp">c = (uintptr_t)std::hash&lt;std::thread::id&gt;()(std::this_thread::get_id());
+</code></pre>
+<h2 id="use-of-undeclared-identifier-madv_free_reusable"><code>use of undeclared identifier 'MADV_FREE_REUSABLE'</code></h2>
+<p><strong>Cause:</strong> FTLC supplies its own system headers on macOS, and some Apple-only names are missing.</p>
+<p><strong>Fix:</strong> Define the constant on the command line with the value from Apple's SDK:</p>
+<pre><code class="language-bash">ftlc -DMADV_FREE_REUSABLE=7 -std=c++17 -o app main.cpp duckdb.cpp
+</code></pre>
+<p>RocksDB hits the same kind of gap with <code>mach/clock.h</code>, <code>radvisory</code>, and <code>st_gen</code>.</p>
+<h2 id="shmat-is-not-available-on-a64-macos"><code>'shmat' is not available on a64-macos</code></h2>
+<p><strong>Cause:</strong> The message says macOS has no such call. macOS does have it; FTLC's macOS library does not. <code>shmdt</code> and <code>semop</code> are the same.</p>
+<p><strong>Fix:</strong> There is no workaround for a program that depends on System V shared memory, such as the PostgreSQL server.</p>
+<h2 id="libfa1-is-not-an-object-file-produced-by-ftlc--c"><code>'libf.a(#1)' is not an object file produced by ftlc -c</code></h2>
+<p><strong>Cause:</strong> Apple's <code>ar</code> writes a symbol table and long file names in the BSD style, which FTLC does not read (<a href="https://github.com/rysana-os/ftlc/issues/345">issue #345</a>).</p>
+<p><strong>Fix:</strong> Pass all sources in one <code>ftlc</code> command, which needs no archive. For CMake projects, set <code>CMAKE_AR</code> to a tool that writes GNU-style archives, such as <code>llvm-ar --format=gnu</code>. The issue reports that <code>llvm-ar --format=darwin</code> fails in the same way as Apple's <code>ar</code>.</p>
+<h2 id="a-library-passed-with--l-is-rejected">A library passed with <code>-l</code> is rejected</h2>
+<p><strong>Cause:</strong> FTLC links only code it compiled itself.</p>
+<p><strong>Fix:</strong> Add the library's source files to the command. Only <code>-lm</code>, <code>-lpthread</code>, <code>-ldl</code>, and <code>-lstdc++</code> are accepted without sources, because FTLC includes what they provide.</p>
+<h2 id="the-program-gives-different-results-at--o3">The program gives different results at <code>-O3</code></h2>
+<p><strong>Cause:</strong> Usually undefined behavior in the program, and sometimes an FTLC bug.</p>
+<p><strong>Fix:</strong> Compare the two levels, then check for undefined behavior:</p>
+<pre><code class="language-bash">ftlc --diff-opt prog.c
+ftlc -fsanitize=undefined prog.c -o prog &amp;&amp; ./prog
+</code></pre>
+<p><strong>If that doesn't work:</strong> Report it at <a href="https://rysana.com/ftlc/issues">rysana.com/ftlc/issues</a> with the output of <code>ftlc --version</code> and the smallest source that shows the problem.</p>
+<footer>Generated from <code>troubleshooting/common-issues.md</code>. Edit the Markdown file, then run <code>md_to_html.py</code> again.</footer>
+</main>
+</body>
+</html>

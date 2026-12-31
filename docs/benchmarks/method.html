@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>How the tests were run</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; color: #cbd5e1; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+nav.top { font-size: 14px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+h1, h2, h3, h4 { color: #e2e8f0; line-height: 1.3; }
+h1 { font-size: 2em; margin-top: 0; }
+h2 { border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-top: 2em; }
+a { color: #2dd4bf; }
+a:hover { color: #fb923c; }
+strong { color: #e2e8f0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: #1e293b; color: #fb923c; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; color: #e2e8f0; padding: 0; overflow-wrap: normal; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.95em; }
+th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #1e293b; color: #e2e8f0; }
+tr:nth-child(even) td { background: #131c31; }
+blockquote { margin: 1em 0; padding: 8px 16px; background: #1e293b; border-left: 4px solid #fb923c; border-radius: 0 8px 8px 0; color: #cbd5e1; }
+hr { border: 0; border-top: 1px solid #334155; margin: 2em 0; }
+footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="../index.html">Docs home</a></nav>
+<h1 id="how-the-tests-were-run">How the tests were run</h1>
+<p>All tests ran on one Mac on 30 December 2026, one at a time, inside one temporary folder that was deleted afterward. This page gives the conditions, the source changes, and the limits of the method.</p>
+<h2 id="machine-and-tools">Machine and tools</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Computer</td>
+<td>Mac with Apple M6, 12 cores of three speeds (2 + 4 + 6), 32 GB memory</td>
+</tr>
+<tr>
+<td>System</td>
+<td>macOS 27.3</td>
+</tr>
+<tr>
+<td>FTLC</td>
+<td>0.5.9 for macOS, a target its developers call experimental</td>
+</tr>
+<tr>
+<td>Reference compiler</td>
+<td>Apple Clang 21.0.0</td>
+</tr>
+<tr>
+<td>Timing tool</td>
+<td>hyperfine 2.0.0</td>
+</tr>
+<tr>
+<td>Build tools</td>
+<td>CMake 4.5.2, Ninja 1.13.2</td>
+</tr>
+<tr>
+<td>Power</td>
+<td>Battery at 100% when testing began, Low Power Mode off</td>
+</tr>
+</tbody>
+</table>
+<p>The FTLC download's SHA-256 matched the value published in its repository.</p>
+<h2 id="rules">Rules</h2>
+<ul>
+<li><strong>One job at a time.</strong> No timed run overlapped another build or test. Light work, such as editing text, continued.</li>
+<li><strong>Same options for both compilers:</strong> <code>-O3</code>, and the same source, including the changes below.</li>
+<li><strong>No FTLC cache.</strong> Every FTLC build used <code>--cache=off</code>.</li>
+<li><strong>Warm file cache.</strong> Source files were already in memory for most runs. This favors neither compiler, but a first build after a restart would be slower.</li>
+<li><strong>Both orders</strong> for the finished programs and for the SQLite builds: A then B, then B then A.</li>
+<li><strong>Median and range.</strong> Where ranges overlap, no winner is named.</li>
+<li><strong>Correctness first.</strong> A program's speed counts only if its output matched Clang's.</li>
+</ul>
+<h2 id="number-of-runs">Number of runs</h2>
+<table>
+<thead>
+<tr>
+<th>Measurement</th>
+<th>Runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SQLite builds at <code>-O3</code></td>
+<td>10 each</td>
+</tr>
+<tr>
+<td>SQLite finished program</td>
+<td>20 each</td>
+</tr>
+<tr>
+<td>RocksDB with FTLC, one command</td>
+<td>10</td>
+</tr>
+<tr>
+<td>RocksDB with CMake</td>
+<td>3 each</td>
+</tr>
+<tr>
+<td>RocksDB with Clang on one thread, full build and check only</td>
+<td>1 each</td>
+</tr>
+<tr>
+<td>DuckDB with FTLC</td>
+<td>5</td>
+</tr>
+<tr>
+<td>DuckDB with Clang</td>
+<td>2</td>
+</tr>
+<tr>
+<td>DuckDB finished program</td>
+<td>20 each</td>
+</tr>
+<tr>
+<td>RocksDB and DuckDB with FTLC on 1, 2, and 6 threads</td>
+<td>3 each</td>
+</tr>
+<tr>
+<td>DuckDB with the lookup-table change</td>
+<td>10 each</td>
+</tr>
+</tbody>
+</table>
+<p>The slow Clang builds have few runs because each takes minutes. The differences there are many times larger than any variation seen between runs, so more runs would not change the conclusions. Treat the exact values as approximate.</p>
+<h2 id="source-changes">Source changes</h2>
+<p>SQLite and PostgreSQL were not changed. RocksDB and DuckDB do not compile with FTLC on a Mac as published, so I changed the lines below. <strong>Both compilers built the same changed source</strong>, except where the table says otherwise.</p>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Change</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DuckDB</td>
+<td>One assembly instruction that reads a thread register, replaced with a thread-ID hash</td>
+<td>FTLC does not support the instruction</td>
+</tr>
+<tr>
+<td>DuckDB</td>
+<td><code>-DMADV_FREE_REUSABLE=7</code> on the command line</td>
+<td>FTLC's macOS headers lack this name</td>
+</tr>
+<tr>
+<td>RocksDB</td>
+<td>Removed the option <code>-fno-builtin-memcmp</code></td>
+<td>FTLC rejects it. CMake adds it for FTLC only</td>
+</tr>
+<tr>
+<td>RocksDB</td>
+<td>Turned off the ARM vector version of the xxHash checksum</td>
+<td>FTLC has no <code>arm_neon.h</code></td>
+</tr>
+<tr>
+<td>RocksDB</td>
+<td>Bypassed <code>mach/clock.h</code>, <code>radvisory</code>, <code>st_gen</code>, and <code>prctl</code> code</td>
+<td>Missing from FTLC's macOS library</td>
+</tr>
+<tr>
+<td>RocksDB</td>
+<td>A small script in place of <code>ar</code>, writing GNU-style archives, for the FTLC CMake build only</td>
+<td>FTLC cannot read archives from Apple's <code>ar</code></td>
+</tr>
+</tbody>
+</table>
+<p>The changes remove Mac-specific paths, so the RocksDB and DuckDB programs tested here are not exactly what those projects ship.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li><strong>One computer and one FTLC version.</strong> FTLC released several versions that same day.</li>
+<li><strong>The three kinds of core differ in speed.</strong> A speedup from 1 to 12 threads therefore cannot reach 12, even for perfectly parallel work.</li>
+<li><strong>Battery power.</strong> Low Power Mode was off, but I cannot rule out small effects.</li>
+<li><strong>Apple Clang is not GCC.</strong> The FTLC site compares with GCC 16 and Clang 23, which I did not test.</li>
+<li><strong>Program sizes are not compared as a result.</strong> FTLC programs contain their own C and C++ libraries, while Clang programs use the system's.</li>
+<li><strong>Matching output is not proof of a correct compiler.</strong> It shows only that these programs gave the same answers on these inputs.</li>
+</ul>
+<h2 id="test-files">Test files</h2>
+<p>Every download, source tree, build, database, and compiler lived in one temporary folder. It was deleted after the timings were recorded. The raw timings of the main runs are in <a href="timings.csv">timings.csv</a>. Peak memory is that of the largest single process.</p>
+<footer>Generated from <code>benchmarks/method.md</code>. Edit the Markdown file, then run <code>md_to_html.py</code> again.</footer>
+</main>
+</body>
+</html>

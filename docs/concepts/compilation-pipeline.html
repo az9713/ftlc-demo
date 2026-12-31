@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>The compilation pipeline</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; color: #cbd5e1; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+nav.top { font-size: 14px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+h1, h2, h3, h4 { color: #e2e8f0; line-height: 1.3; }
+h1 { font-size: 2em; margin-top: 0; }
+h2 { border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-top: 2em; }
+a { color: #2dd4bf; }
+a:hover { color: #fb923c; }
+strong { color: #e2e8f0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: #1e293b; color: #fb923c; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; color: #e2e8f0; padding: 0; overflow-wrap: normal; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.95em; }
+th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #1e293b; color: #e2e8f0; }
+tr:nth-child(even) td { background: #131c31; }
+blockquote { margin: 1em 0; padding: 8px 16px; background: #1e293b; border-left: 4px solid #fb923c; border-radius: 0 8px 8px 0; color: #cbd5e1; }
+hr { border: 0; border-top: 1px solid #334155; margin: 2em 0; }
+footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="../index.html">Docs home</a></nav>
+<h1 id="the-compilation-pipeline">The compilation pipeline</h1>
+<p>FTLC runs every stage of a build, from reading source to writing a signed executable, inside one process that shares one set of data structures. This page follows a program through those stages. For which of them save time, and how much, see <a href="why-ftlc-is-fast.html">why FTLC is fast</a>.</p>
+<p>File names refer to the <a href="https://github.com/rysana-os/ftlc/tree/0.5.9/src">FTLC 0.5.9 source</a>.</p>
+<h2 id="the-stages">The stages</h2>
+<p><code>ftlc --time</code> prints five phases, which match the main function in <code>driver/main.cpp</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Phase in <code>--time</code></th>
+<th>What happens</th>
+<th>Main source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>lex + preprocess</td>
+<td>Read files, expand includes and macros, produce tokens</td>
+<td><code>front/include_expand.cpp</code>, <code>front/lexer.cpp</code>, <code>front/libimage.cpp</code></td>
+</tr>
+<tr>
+<td>parse + sema</td>
+<td>Parse, resolve overloads, instantiate templates</td>
+<td><code>front/parser.cpp</code>, <code>front/sema_*.cpp</code></td>
+</tr>
+<tr>
+<td>lower to IR</td>
+<td>Convert functions reachable from <code>main</code> to IR</td>
+<td><code>ir/lower.cpp</code></td>
+</tr>
+<tr>
+<td>optimize + codegen</td>
+<td>Inline, optimize, allocate registers, encode instructions</td>
+<td><code>ir/pipeline.cpp</code>, <code>backend/</code>, <code>arch/</code></td>
+</tr>
+<tr>
+<td>write object</td>
+<td>Lay out, relocate, sign, and write the executable</td>
+<td><code>os/macos/macho.cpp</code></td>
+</tr>
+</tbody>
+</table>
+<p>The last label is misleading: on a normal build that phase writes the final program, not an object file.</p>
+<h2 id="reading-source">Reading source</h2>
+<p>FTLC joins all source files of the command into one text with a map back to the original lines. Headers that several files share go in once. Macros and file-local names must still behave as if each file were separate, and much of the complexity of <code>include_expand.cpp</code> and <code>preprocess.cpp</code> is about keeping that illusion.</p>
+<p>Large inputs are cut into chunks and tokenized on several threads. Byte searches look at 16 bytes at a time with SSE on x86-64 and 8 bytes at a time with integer arithmetic on arm64.</p>
+<h2 id="loading-the-library">Loading the library</h2>
+<p>When FTLC is built, <code>tools/mkimage.cpp</code> tokenizes its whole standard library and embeds the result in the compiler. At run time FTLC picks the sections your includes ask for, then loads individual declarations when a name is used.</p>
+<h2 id="parsing-and-semantic-analysis">Parsing and semantic analysis</h2>
+<p>The parser and semantic analysis are one pass. Library function bodies stay as unparsed token ranges (<code>LazyBody</code>) until something needs them.</p>
+<p>This phase runs almost entirely on one thread. In large C++ builds it becomes the bottleneck, as <a href="../benchmarks/results.html">the results</a> show.</p>
+<h2 id="lowering">Lowering</h2>
+<p>Lowering begins with <code>main</code> and works outward in waves: lower a function, note what it calls, then lower those. A function nothing reaches is never converted, optimized, or encoded. Each wave runs in parallel.</p>
+<h2 id="optimizing-and-generating-code">Optimizing and generating code</h2>
+<p>First come whole-program steps: inlining across all files, constant-argument propagation, and choosing which values travel in registers between functions.</p>
+<p>Then each function goes through the remaining passes independently, largest functions first, spread over all threads. When a function is finished, the same thread immediately allocates its registers, encodes its instructions, and releases its IR.</p>
+<h2 id="writing-the-program">Writing the program</h2>
+<p>The code for each function is appended to one buffer, addresses are patched, and the file is written. On macOS the code signature's page hashes are calculated in parallel. No assembler, <code>ld</code>, or <code>codesign</code> process runs.</p>
+<h2 id="what--c-does">What <code>-c</code> does</h2>
+<pre><code class="language-bash">ftlc -c a.cpp        # checks a.cpp, then stores its source text in a.o
+ftlc a.o b.o -o app  # parses the source again and compiles the whole program
+</code></pre>
+<p>The first command parses and checks the file but generates no machine code. This keeps CMake and Make working, at the cost of parsing twice.</p>
+<blockquote>
+<p><strong>Warning:</strong> FTLC <code>.o</code> files contain your source text, absolute paths, and <code>-D</code> values. Treat them as source code when you share them.</p>
+</blockquote>
+<h2 id="common-gotchas">Common gotchas</h2>
+<ul>
+<li><strong><code>-O1</code>, <code>-O2</code>, and <code>-Ofast</code> all mean <code>-O3</code>.</strong> The real levels are <code>-O0</code>, <code>-Os</code>, and <code>-O3</code>.</li>
+<li><strong>Changing one file recompiles the whole program.</strong> There are no reusable native objects. <code>--cache</code> reuses only unchanged compiles.</li>
+<li><strong>Function pointers hold small numbers, not addresses.</strong> Ordinary C and C++ code does not notice, but hand-written assembly and some JIT techniques do.</li>
+</ul>
+<footer>Generated from <code>concepts/compilation-pipeline.md</code>. Edit the Markdown file, then run <code>md_to_html.py</code> again.</footer>
+</main>
+</body>
+</html>

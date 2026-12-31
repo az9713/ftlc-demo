@@ -1,19 +1,23 @@
 # ftlc-demo
 
-A plan to test [FTLC](https://github.com/rysana-os/ftlc), a new C and C++ compiler, on an Apple silicon Mac.
+Tests and documentation for [FTLC](https://github.com/rysana-os/ftlc), a new C and C++ compiler, compared with Apple Clang on an Apple M6 Mac.
 
-**[Open the test plan](https://az9713.github.io/ftlc-demo/test-plan.html)**
+**[Open the website](https://az9713.github.io/ftlc-demo/)**
 
-The plan builds four large open-source projects with FTLC and with Apple Clang. It then compares the results.
-
-| Test | Question |
+| Test | Result with FTLC 0.5.9 |
 |---|---|
-| [SQLite](https://az9713.github.io/ftlc-demo/test-plan.html#sqlite) | Is the output correct, and is it faster? |
-| [RocksDB](https://az9713.github.io/ftlc-demo/test-plan.html#rocksdb) | How large is the build speed gain on a big C++ project? |
-| [DuckDB](https://az9713.github.io/ftlc-demo/test-plan.html#duckdb) | Can FTLC compile difficult C++ templates? |
-| [PostgreSQL](https://az9713.github.io/ftlc-demo/test-plan.html#postgresql) | How much of a large C server compiles? A full build is not expected to work. |
+| [SQLite](https://az9713.github.io/ftlc-demo/docs/tests/sqlite.html) | Pass. Built 9.3× faster on one thread, and the program ran 1.11× faster |
+| [RocksDB](https://az9713.github.io/ftlc-demo/docs/tests/rocksdb.html) | Pass after source changes. Built 34× faster on one thread |
+| [DuckDB](https://az9713.github.io/ftlc-demo/docs/tests/duckdb.html) | Pass after two changes. Built 10.6× faster on one thread, but the program ran 1.64× slower |
+| [PostgreSQL](https://az9713.github.io/ftlc-demo/docs/tests/postgresql.html) | Does not build on macOS, as expected |
 
-**Status:** The plan is written. The tests have not been run on a Mac.
+**Status:** The tests were run on 30 December 2026.
+
+- [Results at a glance](https://az9713.github.io/ftlc-demo/docs/benchmarks/results.html) and [how the tests were run](https://az9713.github.io/ftlc-demo/docs/benchmarks/method.html)
+- [Why FTLC is fast](https://az9713.github.io/ftlc-demo/docs/concepts/why-ftlc-is-fast.html)
+- [Original test plan](https://az9713.github.io/ftlc-demo/test-plan.html)
+
+The HTML in `docs/` is generated from the Markdown files beside it.
 
 ## Sources
 

@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Test 3: DuckDB</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; color: #cbd5e1; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+nav.top { font-size: 14px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+h1, h2, h3, h4 { color: #e2e8f0; line-height: 1.3; }
+h1 { font-size: 2em; margin-top: 0; }
+h2 { border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-top: 2em; }
+a { color: #2dd4bf; }
+a:hover { color: #fb923c; }
+strong { color: #e2e8f0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: #1e293b; color: #fb923c; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; color: #e2e8f0; padding: 0; overflow-wrap: normal; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.95em; }
+th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #1e293b; color: #e2e8f0; }
+tr:nth-child(even) td { background: #131c31; }
+blockquote { margin: 1em 0; padding: 8px 16px; background: #1e293b; border-left: 4px solid #fb923c; border-radius: 0 8px 8px 0; color: #cbd5e1; }
+hr { border: 0; border-top: 1px solid #334155; margin: 2em 0; }
+footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="../index.html">Docs home</a></nav>
+<h1 id="test-3-duckdb">Test 3: DuckDB</h1>
+<p><strong>Result: mixed.</strong> After two small changes, FTLC compiled DuckDB correctly and 10.6 times faster than Clang on one thread. The finished program ran 1.64 times <em>slower</em>. I traced most of that slowdown to one weakness in FTLC's generated code.</p>
+<p>Measured on 30 December 2026 with FTLC 0.5.9 and Apple Clang 21 on an Apple M6 Mac. <a href="../benchmarks/method.html">How the tests were run</a> lists the full conditions.</p>
+<h2 id="what-it-is">What it is</h2>
+<p>DuckDB is an analytical database engine written in modern C++. Its release includes the whole engine as one C++ file, <code>duckdb.cpp</code>, with 657,037 lines (25.8 MB), plus a header of 63,075 lines. The test adds a short program that creates a table of 20 million rows in memory and runs three queries.</p>
+<p>Version: DuckDB 1.5.6.</p>
+<h2 id="what-it-tests">What it tests</h2>
+<ol>
+<li><strong>Difficult C++.</strong> DuckDB uses templates heavily, and earlier users <a href="https://github.com/rysana-os/ftlc/issues/38">reported failures</a> with an older FTLC.</li>
+<li><strong>Compile speed on one huge file.</strong></li>
+<li><strong>Speed of the finished program</strong> on tight loops over columns of numbers, where the quality of generated code matters a lot.</li>
+</ol>
+<h2 id="is-it-a-good-test">Is it a good test?</h2>
+<table>
+<thead>
+<tr>
+<th>Strength</th>
+<th>Weakness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hard for a compiler: one enormous file full of templates</td>
+<td>Needed two changes, so it is not DuckDB exactly as published</td>
+</tr>
+<tr>
+<td>Tight numeric loops expose weak generated code, and here they did</td>
+<td>Only one table and three queries. DuckDB's own tests were not run</td>
+</tr>
+<tr>
+<td>Clang cannot split one file over cores, so the one-thread comparison is simple</td>
+<td>The queries take a fraction of a second, and the first step dominates the total</td>
+</tr>
+</tbody>
+</table>
+<p>It turned out to be the most informative of the four tests, because it found a weakness that SQLite did not.</p>
+<h2 id="results">Results</h2>
+<h3 id="did-it-build">Did it build?</h3>
+<table>
+<thead>
+<tr>
+<th>Attempt</th>
+<th>Outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source as published</td>
+<td>Failed after about 1 s with two errors</td>
+</tr>
+<tr>
+<td>With both changes</td>
+<td>Built</td>
+</tr>
+</tbody>
+</table>
+<p>The errors were an unsupported ARM assembly instruction and the missing macOS name <code>MADV_FREE_REUSABLE</code>. <strong>Neither has anything to do with templates.</strong> <a href="../troubleshooting/common-issues.html">Common issues</a> shows both fixes.</p>
+<h3 id="is-the-output-correct">Is the output correct?</h3>
+<p>All results were identical to Clang's, including the join count of <code>200595</code> that the plan required.</p>
+<h3 id="how-long-does-the-build-take">How long does the build take?</h3>
+<p><img alt="Bar chart of DuckDB build time: Clang 161.6 seconds, FTLC on one thread 15.3 seconds, FTLC on all cores 5.0 seconds" src="../assets/duckdb-build.svg" /></p>
+<table>
+<thead>
+<tr>
+<th>Build at <code>-O3</code></th>
+<th>Median</th>
+<th>Range</th>
+<th>Runs</th>
+<th>Peak memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clang</td>
+<td>161.6 s</td>
+<td>160.9–162.3 s</td>
+<td>2</td>
+<td>7.1 GB</td>
+</tr>
+<tr>
+<td>FTLC, 1 thread</td>
+<td>15.3 s</td>
+<td>15.2–15.5 s</td>
+<td>3</td>
+<td>5.1 GB</td>
+</tr>
+<tr>
+<td>FTLC, 2 threads</td>
+<td>10.4 s</td>
+<td>10.4–10.4 s</td>
+<td>3</td>
+<td>5.2 GB</td>
+</tr>
+<tr>
+<td>FTLC, 6 threads</td>
+<td>5.89 s</td>
+<td>5.83–5.90 s</td>
+<td>3</td>
+<td>5.3 GB</td>
+</tr>
+<tr>
+<td>FTLC, all cores</td>
+<td>5.00 s</td>
+<td>5.00–5.09 s</td>
+<td>5</td>
+<td>5.4 GB</td>
+</tr>
+<tr>
+<td>Clang, check only</td>
+<td>11.2 s</td>
+<td>11.2–11.3 s</td>
+<td>2</td>
+<td>3.0 GB</td>
+</tr>
+</tbody>
+</table>
+<h3 id="how-fast-is-the-finished-program">How fast is the finished program?</h3>
+<p><img alt="Bar chart of DuckDB query time: built by Clang 0.211 seconds, built by FTLC 0.346 seconds" src="../assets/duckdb-run.svg" /></p>
+<table>
+<thead>
+<tr>
+<th>Finished program</th>
+<th>Median</th>
+<th>Range</th>
+<th>Instructions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Built by Clang</td>
+<td>0.211 s</td>
+<td>0.207–0.221 s</td>
+<td>8.3 billion</td>
+</tr>
+<tr>
+<td>Built by FTLC</td>
+<td>0.346 s</td>
+<td>0.341–0.409 s</td>
+<td>11.7 billion</td>
+</tr>
+</tbody>
+</table>
+<p>Each program ran 20 times, 10 in each order. The ranges do not overlap.</p>
+<h2 id="did-it-meet-expectations">Did it meet expectations?</h2>
+<table>
+<thead>
+<tr>
+<th>Expectation</th>
+<th>Outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>It might fail on difficult templates</td>
+<td>Better than expected: no template errors</td>
+</tr>
+<tr>
+<td>It builds as published</td>
+<td>Not met: two macOS gaps</td>
+</tr>
+<tr>
+<td>A large build speedup</td>
+<td>Met: 10.6× on one thread, 32× when FTLC uses all cores and Clang its one</td>
+</tr>
+<tr>
+<td>A faster finished program, as the FTLC site claims on average</td>
+<td><strong>Not met: 1.64× slower</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="why-the-finished-program-is-slower">Why the finished program is slower</h3>
+<p>I investigated this in four steps.</p>
+<p><strong>1. Which step is slow?</strong> Nearly all the extra time is in <code>CREATE TABLE</code>, not in the queries. Times are in milliseconds, with DuckDB limited to one thread:</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Clang</th>
+<th>FTLC</th>
+<th>FTLC ÷ Clang</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Create the table</td>
+<td>158</td>
+<td>307</td>
+<td>1.9×</td>
+</tr>
+<tr>
+<td>Query 1: count, min, max, distinct</td>
+<td>65</td>
+<td>81</td>
+<td>1.2×</td>
+</tr>
+<tr>
+<td>Query 2: group and sort</td>
+<td>33</td>
+<td>39</td>
+<td>1.2×</td>
+</tr>
+<tr>
+<td>Query 3: join</td>
+<td>27</td>
+<td>34</td>
+<td>1.3×</td>
+</tr>
+</tbody>
+</table>
+<p><strong>2. Which function?</strong> A profiler showed that FTLC's build spent the most time in <code>HyperLogLog::Update</code>, which estimates the number of distinct values as data is stored. It was a minor cost in Clang's build.</p>
+<p><strong>3. What is different in the machine code?</strong> For each value, DuckDB counts trailing zero bits with a 64-entry lookup table declared inside the function:</p>
+<pre><code class="language-cpp">constexpr uint64_t index64lsb[] = {63, 0, 58, 1, /* ... 64 entries */};
+</code></pre>
+<p>Clang replaces the whole calculation with two instructions, <code>rbit</code> and <code>clz</code>. FTLC copies all 512 bytes of the table onto the stack <strong>for every value</strong>, then looks up one entry.</p>
+<p><strong>4. Does that cause the slowdown?</strong> I added the word <code>static</code> to this table and a similar one beside it, so there is nothing to copy. Nothing else changed:</p>
+<table>
+<thead>
+<tr>
+<th>Program</th>
+<th>Median, 10 runs</th>
+<th>Range</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clang</td>
+<td>0.213 s</td>
+<td>0.209–0.217 s</td>
+</tr>
+<tr>
+<td>FTLC, <code>static</code> tables</td>
+<td>0.270 s</td>
+<td>0.268–0.286 s</td>
+</tr>
+<tr>
+<td>FTLC, original</td>
+<td>0.355 s</td>
+<td>0.340–0.366 s</td>
+</tr>
+</tbody>
+</table>
+<p><strong>This one problem accounts for about 60% of the slowdown.</strong></p>
+<h3 id="what-i-ruled-out-and-what-is-still-unknown">What I ruled out, and what is still unknown</h3>
+<ul>
+<li><strong>Vectorization is not the main cause.</strong> FTLC users <a href="https://github.com/rysana-os/ftlc/issues/800">report</a> that it does not vectorize some integer loops on ARM, so I suspected this first. But building DuckDB with Clang's vectorizer turned off slowed table creation by only about 6%.</li>
+<li><strong>The remaining 40% is unexplained.</strong> The simplest query, <code>SELECT max(i)</code>, still takes 23 ms with FTLC against 6 ms with Clang, or 9 ms with Clang's vectorizer off. FTLC's code for these basic loops is slower for some other reason that I did not find.</li>
+</ul>
+<h3 id="why-the-build-is-faster">Why the build is faster</h3>
+<p>Clang needs 11.2 s to read and check the source, then 150 s to optimize it and generate code. FTLC needs about 2.6 s and 13.3 s. Most of the gain is therefore in optimization and code generation, as with SQLite.</p>
+<p>Some of that speed may come from doing less. The table copy above is a case where Clang did work that FTLC did not. I cannot say how much of the time difference this explains.</p>
+<h3 id="why-12-threads-give-only-31">Why 12 threads give only 3.1×</h3>
+<p>Parsing takes about 2.4 s with any number of threads, almost half of the 5-second build. Only the later phases run in parallel.</p>
+<footer>Generated from <code>tests/duckdb.md</code>. Edit the Markdown file, then run <code>md_to_html.py</code> again.</footer>
+</main>
+</body>
+</html>

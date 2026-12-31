@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Results at a glance</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; color: #cbd5e1; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+nav.top { font-size: 14px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+h1, h2, h3, h4 { color: #e2e8f0; line-height: 1.3; }
+h1 { font-size: 2em; margin-top: 0; }
+h2 { border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-top: 2em; }
+a { color: #2dd4bf; }
+a:hover { color: #fb923c; }
+strong { color: #e2e8f0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: #1e293b; color: #fb923c; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; color: #e2e8f0; padding: 0; overflow-wrap: normal; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.95em; }
+th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #1e293b; color: #e2e8f0; }
+tr:nth-child(even) td { background: #131c31; }
+blockquote { margin: 1em 0; padding: 8px 16px; background: #1e293b; border-left: 4px solid #fb923c; border-radius: 0 8px 8px 0; color: #cbd5e1; }
+hr { border: 0; border-top: 1px solid #334155; margin: 2em 0; }
+footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="../index.html">Docs home</a></nav>
+<h1 id="results-at-a-glance">Results at a glance</h1>
+<p>On one Apple M6 Mac, FTLC 0.5.9 built large programs 9 to 34 times faster than Apple Clang on one thread. It also failed to build three of the four projects as published, and one finished program ran slower than Clang's.</p>
+<p>Tests ran on 30 December 2026. See <a href="method.html">how they were run</a>, or download the <a href="timings.csv">raw timings</a>.</p>
+<h2 id="summary">Summary</h2>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Builds as published?</th>
+<th>Builds with changes?</th>
+<th>Output matches Clang's?</th>
+<th>Build speedup, one thread</th>
+<th>Finished program</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../tests/sqlite.html">SQLite</a></td>
+<td>Yes</td>
+<td>Not needed</td>
+<td>Yes</td>
+<td>9.3×</td>
+<td>1.11× faster</td>
+</tr>
+<tr>
+<td><a href="../tests/rocksdb.html">RocksDB</a></td>
+<td>No</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>34×</td>
+<td>Not measured</td>
+</tr>
+<tr>
+<td><a href="../tests/duckdb.html">DuckDB</a></td>
+<td>No</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>10.6×</td>
+<td><strong>1.64× slower</strong></td>
+</tr>
+<tr>
+<td><a href="../tests/postgresql.html">PostgreSQL</a></td>
+<td>No</td>
+<td>Not attempted</td>
+<td>Not possible</td>
+<td>Not measured</td>
+<td>Not possible</td>
+</tr>
+</tbody>
+</table>
+<h2 id="build-time">Build time</h2>
+<p><img alt="Bar chart of build speedup over Clang on one thread each: SQLite 9.3 times, DuckDB 10.6 times, RocksDB 34 times" src="../assets/speedup.svg" /></p>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Clang, one thread</th>
+<th>FTLC, one thread</th>
+<th>FTLC, all cores</th>
+<th>Ratio, one thread each</th>
+<th>Ratio, FTLC on all cores</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SQLite</td>
+<td>6.14 s</td>
+<td>0.66 s</td>
+<td>0.15 s</td>
+<td>9.3×</td>
+<td>40×</td>
+</tr>
+<tr>
+<td>RocksDB</td>
+<td>289.2 s</td>
+<td>8.47 s</td>
+<td>4.89 s</td>
+<td>34×</td>
+<td>59×</td>
+</tr>
+<tr>
+<td>DuckDB</td>
+<td>161.6 s</td>
+<td>15.3 s</td>
+<td>5.00 s</td>
+<td>10.6×</td>
+<td>32×</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Use the one-thread ratio to compare the compilers.</strong> The last column gives FTLC 12 cores and Clang one. For SQLite and DuckDB that is also what you would experience, because Clang cannot split one large file. For RocksDB it is not: Clang with 12 jobs takes 51.6 s, so FTLC's real advantage on this Mac is 10.6× with one command, or 7.5× if you keep CMake.</p>
+<h2 id="finished-programs">Finished programs</h2>
+<table>
+<thead>
+<tr>
+<th>Program</th>
+<th>Built by Clang</th>
+<th>Built by FTLC</th>
+<th>FTLC compared with Clang</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SQLite benchmark</td>
+<td>1.52 s</td>
+<td>1.37 s</td>
+<td>1.11× faster</td>
+</tr>
+<tr>
+<td>DuckDB queries</td>
+<td>0.211 s</td>
+<td>0.346 s</td>
+<td>1.64× slower</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-the-results-mean">What the results mean</h2>
+<ul>
+<li><strong>The build speed is real.</strong> It holds on one thread, without a cache, and for three different projects.</li>
+<li><strong>Projects with many files gain most.</strong> Clang spends 70% of its RocksDB build reading and checking source, and nearly all of that text is headers repeated from file to file. FTLC reads each header once. <a href="../concepts/why-ftlc-is-fast.html">Why FTLC is fast</a> has the breakdown.</li>
+<li><strong>The headline numbers need care.</strong> FTLC's site compares FTLC with other compilers running on one thread. On equal terms the advantage is large, but much smaller than the site's figures.</li>
+<li><strong>Faster finished programs are not guaranteed.</strong> One of two was faster and one was slower.</li>
+<li><strong>macOS support is the weak point.</strong> Every build failure came from something missing in FTLC's Mac version, such as a header, a system call, or an instruction. None came from ordinary C or C++.</li>
+<li><strong>Nothing here shows wrong output.</strong> Every program that was built gave the same answers as Clang's. That is good evidence for these inputs, not proof for others.</li>
+</ul>
+<h2 id="what-remains-uncertain">What remains uncertain</h2>
+<ul>
+<li>About 40% of the DuckDB slowdown. The other 60% has <a href="../tests/duckdb.html#why-the-finished-program-is-slower">a known cause</a>.</li>
+<li>Why FTLC gains so little from more than two threads on RocksDB.</li>
+<li>How much each speed trick contributes. Only a few were tested separately.</li>
+<li>Whether FTLC's own C library or its generated code makes SQLite faster.</li>
+<li>How FTLC compares with GCC 16 or Clang 23, the compilers named on its site.</li>
+<li>How any of this looks on x86-64 Linux, FTLC's main platform.</li>
+</ul>
+<footer>Generated from <code>benchmarks/results.md</code>. Edit the Markdown file, then run <code>md_to_html.py</code> again.</footer>
+</main>
+</body>
+</html>

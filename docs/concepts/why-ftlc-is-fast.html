@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Why FTLC is fast</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f172a; color: #cbd5e1; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+nav.top { font-size: 14px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #334155; }
+h1, h2, h3, h4 { color: #e2e8f0; line-height: 1.3; }
+h1 { font-size: 2em; margin-top: 0; }
+h2 { border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-top: 2em; }
+a { color: #2dd4bf; }
+a:hover { color: #fb923c; }
+strong { color: #e2e8f0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: #1e293b; color: #fb923c; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 14px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; color: #e2e8f0; padding: 0; overflow-wrap: normal; }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 1em 0; font-size: 0.95em; }
+th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #1e293b; color: #e2e8f0; }
+tr:nth-child(even) td { background: #131c31; }
+blockquote { margin: 1em 0; padding: 8px 16px; background: #1e293b; border-left: 4px solid #fb923c; border-radius: 0 8px 8px 0; color: #cbd5e1; }
+hr { border: 0; border-top: 1px solid #334155; margin: 2em 0; }
+footer { margin-top: 48px; font-size: 13px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="../index.html">Docs home</a></nav>
+<h1 id="why-ftlc-is-fast">Why FTLC is fast</h1>
+<p>FTLC is fast for three reasons: it does each piece of work once per program instead of once per file, it skips work whose result would be thrown away, and its optimizer and code generator are quick at the work that remains. Which reason matters most depends on the project. With many files, it is the first. With one large file, it is the third.</p>
+<p>This page describes FTLC 0.5.9. Each trick is marked with the kind of evidence behind it:</p>
+<ul>
+<li><strong>Measured</strong>: I ran an experiment that isolates it.</li>
+<li><strong>Source</strong>: I read it in the <a href="https://github.com/rysana-os/ftlc/tree/0.5.9/src">FTLC source</a>, but did not measure its share of the speedup.</li>
+</ul>
+<h2 id="where-the-time-goes">Where the time goes</h2>
+<p><code>ftlc --time</code> prints the time for each phase. These are single runs on one thread at <code>-O3</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>SQLite (C)</th>
+<th>RocksDB (C++, 375 files)</th>
+<th>DuckDB (C++, one file)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lex and preprocess</td>
+<td>0.03 s</td>
+<td>0.22 s</td>
+<td>0.15 s</td>
+</tr>
+<tr>
+<td>Parse and check</td>
+<td>0.03 s</td>
+<td>0.84 s</td>
+<td>2.46 s</td>
+</tr>
+<tr>
+<td>Lower to IR</td>
+<td>0.02 s</td>
+<td>0.39 s</td>
+<td>0.41 s</td>
+</tr>
+<tr>
+<td>Optimize and generate code</td>
+<td>0.58 s</td>
+<td>7.07 s</td>
+<td>12.69 s</td>
+</tr>
+<tr>
+<td>Write the program</td>
+<td>0.01 s</td>
+<td>0.06 s</td>
+<td>0.17 s</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>0.65 s</strong></td>
+<td><strong>8.57 s</strong></td>
+<td><strong>15.87 s</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Clang can stop after checking the source (<code>-fsyntax-only</code>). That allows a rough split of the one-thread advantage into two parts:</p>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Read and check: Clang / FTLC</th>
+<th>Ratio</th>
+<th>Everything after: Clang / FTLC</th>
+<th>Ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SQLite, 2 files</td>
+<td>0.16 s / 0.06 s</td>
+<td>2.9×</td>
+<td>5.98 s / 0.60 s</td>
+<td>10×</td>
+</tr>
+<tr>
+<td>DuckDB, 2 files</td>
+<td>11.2 s / 2.6 s</td>
+<td>4.3×</td>
+<td>150 s / 13.3 s</td>
+<td>11×</td>
+</tr>
+<tr>
+<td>RocksDB, 375 files</td>
+<td>203 s / 1.1 s</td>
+<td><strong>about 190×</strong></td>
+<td>86 s / 7.5 s</td>
+<td>11×</td>
+</tr>
+</tbody>
+</table>
+<p>Two patterns stand out:</p>
+<ul>
+<li><strong>After the source is read, FTLC is 10 to 11 times faster in all three projects.</strong> This is the work of its optimizer and code generator (group 3), helped by skipping unneeded work (group 2).</li>
+<li><strong>Reading the source is where a many-file project gains far more.</strong> With one large file, FTLC reads 3 to 4 times faster than Clang. With 375 files, it is about 190 times faster. The main difference is that it reads shared headers once (group 1). Having the standard library ready in advance (group 2) also helps.</li>
+</ul>
+<p>The split is approximate, because the two compilers do not divide their work at exactly the same point. The phase times are single runs.</p>
+<h2 id="group-1-do-the-work-once">Group 1: do the work once</h2>
+<h3 id="one-process-and-no-intermediate-files">One process and no intermediate files</h3>
+<p>A normal build starts a compiler for each file, writes object files, and starts a linker to read them back. FTLC does everything in one process and writes the signed executable itself. <em>(Source: <code>driver/main.cpp</code>, <code>os/macos/macho.cpp</code>.)</em></p>
+<h3 id="each-header-is-read-once">Each header is read once</h3>
+<p>FTLC joins the source files of a command and includes each shared header once. <em>(Source: <code>front/include_expand.cpp</code>, <code>front/preprocess.cpp</code>. FTLC's own documentation states this too.)</em></p>
+<p><strong>Measured on RocksDB:</strong> its 375 source files contain 257,657 lines. After headers are included, Clang has to read <strong>32.3 million lines</strong>, about 125 times as many. Doing that takes Clang about 203 s of its 289 s build. FTLC reads and checks the same program in about 1.1 s.</p>
+<h3 id="code-shared-by-many-files-is-optimized-once">Code shared by many files is optimized once</h3>
+<p>When 100 C++ files use <code>std::vector&lt;int&gt;</code>, a normal build compiles it up to 100 times and the linker discards 99 copies. FTLC sees one program with one copy. <em>(Source.)</em></p>
+<h2 id="group-2-skip-work">Group 2: skip work</h2>
+<h3 id="the-standard-library-is-already-tokenized">The standard library is already tokenized</h3>
+<p>FTLC embeds its standard library as ready-made tokens, so <code>#include &lt;iostream&gt;</code> does not read a header file from disk.</p>
+<p><strong>Measured:</strong> I compiled a small program that uses <code>&lt;iostream&gt;</code>, <code>&lt;map&gt;</code>, and <code>&lt;regex&gt;</code>, with and without this image.</p>
+<table>
+<thead>
+<tr>
+<th>Compiler</th>
+<th>Total time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FTLC</td>
+<td>8–9 ms</td>
+</tr>
+<tr>
+<td>FTLC with the image turned off</td>
+<td>22.5 ms</td>
+</tr>
+<tr>
+<td>Clang</td>
+<td>280 ms</td>
+</tr>
+</tbody>
+</table>
+<p>The image saves about 14 ms per command. That is most of the time for a tiny program and almost nothing for a large one.</p>
+<h3 id="function-bodies-are-parsed-only-when-needed">Function bodies are parsed only when needed</h3>
+<p>Library function bodies stay as unread tokens until something uses them. <em>(Source: <code>Tok::LazyBody</code> and <code>parse_lazy</code> in <code>front/</code>.)</em></p>
+<p><strong>Partly measured:</strong> forcing FTLC to load every library declaration raised the small program's time from 8–9 ms to 9.5 ms. This covers declarations, not function bodies.</p>
+<h3 id="only-reachable-code-is-compiled">Only reachable code is compiled</h3>
+<p>FTLC starts at <code>main</code> and converts functions as it finds calls to them. A function nobody calls is never optimized. A normal compiler has to generate code for every external function, because another file might call it. <em>(Source: <code>ir/lower.cpp</code>.)</em></p>
+<h3 id="passes-run-only-when-they-can-matter">Passes run only when they can matter</h3>
+<p>Before an optimization pass runs on a function, FTLC often makes a cheap check first, such as "does this function contain a loop?". <em>(Source: the <code>GATED</code> macro in <code>ir/pipeline.cpp</code>.)</em></p>
+<h2 id="group-3-do-the-remaining-work-quickly">Group 3: do the remaining work quickly</h2>
+<h3 id="all-cores-work-on-one-program">All cores work on one program</h3>
+<p>Clang compiles one file on one thread. FTLC spreads tokenizing, lowering, optimizing, and code generation over all cores, largest functions first.</p>
+<p><strong>Measured</strong>, as build time in seconds:</p>
+<table>
+<thead>
+<tr>
+<th>Threads</th>
+<th>SQLite</th>
+<th>RocksDB</th>
+<th>DuckDB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0.66</td>
+<td>8.47</td>
+<td>15.26</td>
+</tr>
+<tr>
+<td>2</td>
+<td>not measured</td>
+<td>5.44</td>
+<td>10.37</td>
+</tr>
+<tr>
+<td>6</td>
+<td>not measured</td>
+<td>4.89</td>
+<td>5.89</td>
+</tr>
+<tr>
+<td>12</td>
+<td>0.15</td>
+<td>4.89</td>
+<td>5.00</td>
+</tr>
+<tr>
+<td><strong>Speedup, 1 to 12</strong></td>
+<td><strong>4.3×</strong></td>
+<td><strong>1.7×</strong></td>
+<td><strong>3.1×</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The gain is real but far from 12×, for reasons that differ by project:</p>
+<ul>
+<li><strong>DuckDB:</strong> parsing took 2.5 s on one thread and 2.3 s on twelve. It does not run in parallel, so it sets a floor under the build time.</li>
+<li><strong>RocksDB:</strong> optimization only halved, from 7.1 s to 3.5 s, and more than two threads helped little. Some part of that phase must be waiting on one thread. I did not find out which part.</li>
+<li><strong>This Mac's cores are not equal:</strong> only 2 of the 12 are the fastest kind.</li>
+</ul>
+<h3 id="simple-register-allocation">Simple register allocation</h3>
+<p>Deciding which values live in processor registers is a costly step in most compilers. FTLC uses linear scan, which goes through the values once in order instead of building a graph of every conflict. <em>(Source: <code>backend/regalloc.cpp</code>.)</em></p>
+<h3 id="machine-code-is-written-directly">Machine code is written directly</h3>
+<p>There is no assembly text and no assembler. The thread that optimizes a function also encodes its instructions. <em>(Source: <code>arch/a64/codegen.cpp</code>.)</em></p>
+<h3 id="memory-is-never-freed-piece-by-piece">Memory is never freed piece by piece</h3>
+<p>FTLC takes memory in 2 MB blocks, hands it out by moving a pointer, and exits without cleaning up. <em>(Source: <code>support/support.cpp</code>.)</em> The price is memory use: FTLC needed about 3.4 GB for RocksDB, while the largest Clang process needed 0.8 GB.</p>
+<h2 id="two-tricks-the-mac-version-does-not-have">Two tricks the Mac version does not have</h2>
+<p>The x86-64 version also stores precompiled machine code for common library functions and reuses the code of identical functions. In 0.5.9 both are switched off for ARM processors, so they play no part in these results. FTLC on x86-64 Linux may have a larger advantage than the one measured here.</p>
+<h2 id="what-the-speed-does-not-come-from">What the speed does not come from</h2>
+<ul>
+<li><strong>Not from a cache.</strong> <code>--cache</code> is off by default, and every test here used <code>--cache=off</code>.</li>
+<li><strong>Not from skipping optimization in general.</strong> SQLite built with FTLC ran 1.11× faster than with Clang. DuckDB ran slower, however, so the generated code is not always as good. See <a href="../tests/duckdb.html">the DuckDB test</a>.</li>
+<li><strong>Not only from using more cores.</strong> On one thread FTLC was still 9 to 34 times faster than Clang.</li>
+</ul>
+<h2 id="the-price">The price</h2>
+<p>The same design choices cause FTLC's limits:</p>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Whole program at once</td>
+<td>Changing one file recompiles everything</td>
+</tr>
+<tr>
+<td>No native object files</td>
+<td>Cannot link libraries built by other compilers</td>
+</tr>
+<tr>
+<td>Closed world</td>
+<td>Cannot produce shared libraries</td>
+</tr>
+<tr>
+<td>Own headers and libraries</td>
+<td>Missing pieces on macOS stopped three of the four test projects from building unmodified</td>
+</tr>
+<tr>
+<td>Own code generator</td>
+<td>Newer and less proven than LLVM or GCC</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-the-vendor-claims">What the vendor claims</h2>
+<p><a href="https://rysana.com/ftlc">FTLC's site</a> says a RocksDB <code>-O3</code> build takes 1.98 s, against 19 min 7 s for GCC 16 and 15 min 57 s for Clang 23. A note says GCC and Clang ran on one thread. The page does not name the computer.</p>
+<p>My comparison on equal thread counts gives smaller but still large factors. See <a href="../benchmarks/results.html">results at a glance</a>.</p>
+<footer>Generated from <code>concepts/why-ftlc-is-fast.md</code>. Edit the Markdown file, then run <code>md_to_html.py</code> again.</footer>
+</main>
+</body>
+</html>
